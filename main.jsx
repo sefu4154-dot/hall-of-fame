@@ -125,6 +125,22 @@ setAdmin(isOwner || isStaff);
     return ()=>{live=false;};
   },[session?.user?.id]);
   useEffect(()=>{
+    if (!session?.user?.id || page !== 'discover') return;
+    let live = true;
+    const refreshVoteHistory = async () => {
+      const { data, error } = await supabase.rpc('get_voted_profile_ids');
+      if (live && !error) setVotedProfileIds((data || []).map(row => row.target_profile));
+    };
+    refreshVoteHistory();
+    const timer = window.setInterval(refreshVoteHistory, 15000);
+    window.addEventListener('focus', refreshVoteHistory);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refreshVoteHistory);
+    };
+  },[session?.user?.id,page]);
+  useEffect(()=>{
     if (session?.user?.email_confirmed_at || session?.user?.confirmed_at) {
       window.localStorage.removeItem('hof_pending_verification_email');
       setPendingVerificationEmail('');
@@ -242,7 +258,10 @@ setAdmin(isOwner || isStaff);
   }
   async function adminCall(fn,args,success) {
     setBusy(true); const {error}=await supabase.rpc(fn,args); setBusy(false);
-    if(error)notify(error.message); else {notify(success);await loadAdmin();await loadPeople();}
+    if(error)notify(error.message); else {
+      if (fn === 'reset_all_votes') { setVotedProfileIds([]); setIndex(0); }
+      notify(success);await loadAdmin();await loadPeople();
+    }
   }
   async function setProfileRank(userId, rank) {
     setBusy(true);
