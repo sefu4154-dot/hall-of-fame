@@ -25,6 +25,8 @@ function App() {
   const [session,setSession] = useState(null);
   const [profile,setProfile] = useState(null);
   const [people,setPeople] = useState([]);
+  const [votedProfileIds,setVotedProfileIds] = useState([]);
+  const [voteHistoryLoaded,setVoteHistoryLoaded] = useState(false);
   const [page,setPage] = useState('discover');
   const [index,setIndex] = useState(0);
   const [query,setQuery] = useState('');
@@ -96,6 +98,25 @@ setAdmin(!adminCheck.error && adminCheck.data === true);
     return ()=>{live=false;};
   },[session]);
   useEffect(()=>{
+    let live=true;
+    if (!session?.user) {
+      setVotedProfileIds([]);
+      setVoteHistoryLoaded(true);
+      setIndex(0);
+      return;
+    }
+    setVoteHistoryLoaded(false);
+    setIndex(0);
+    (async()=>{
+      const {data,error}=await supabase.rpc('get_voted_profile_ids');
+      if(!live)return;
+      if(error){setVotedProfileIds([]);notify(error.message);}
+      else setVotedProfileIds((data||[]).map(row=>row.target_profile));
+      setVoteHistoryLoaded(true);
+    })();
+    return ()=>{live=false;};
+  },[session?.user?.id]);
+  useEffect(()=>{
     if (session?.user?.email_confirmed_at || session?.user?.confirmed_at) {
       window.localStorage.removeItem('hof_pending_verification_email');
       setPendingVerificationEmail('');
@@ -127,8 +148,8 @@ setAdmin(!adminCheck.error && adminCheck.data === true);
     };
     route(); window.addEventListener('popstate',route); return ()=>window.removeEventListener('popstate',route);
   },[]);
-  const votingPeople = useMemo(()=>people.filter(person=>!person.discover_hidden_until || new Date(person.discover_hidden_until).getTime()<=clockNow),[people,clockNow]);
-  const current = votingPeople.length ? votingPeople[index % votingPeople.length] : null;
+  const votingPeople = useMemo(()=>people.filter(person=>(!session?.user?.id || person.id!==session.user.id) && (!session || !votedProfileIds.includes(person.id)) && (!person.discover_hidden_until || new Date(person.discover_hidden_until).getTime()<=clockNow)),[people,clockNow,session?.user?.id,votedProfileIds]);
+  const current = voteHistoryLoaded && votingPeople.length ? votingPeople[index % votingPeople.length] : null;
   const ranked = useMemo(()=>[...people].sort((a,b)=>(b.known_count||0)-(a.known_count||0)),[people]);
   const needsProfile = session && (!profile?.profile_complete || editing);
   const imageOf = p => p?.avatar_url || p?.avatar;
@@ -165,10 +186,21 @@ setAdmin(!adminCheck.error && adminCheck.data === true);
   async function vote(choice) {
     if(!current)return;
     if(!session){setAuthMode('signup');setAuthOpen(true);notify('Conectează-te pentru a vota.');return;}
+    setBusy(true);
     const {error}=await supabase.rpc('cast_vote',{target_profile:current.id,vote_choice:choice,voter_token:''});
+    setBusy(false);
     const voteErrorText = [error?.message, error?.details, error?.hint].filter(Boolean).join(' ').toLowerCase();
     const duplicateVote = error?.code === '23505' || voteErrorText.includes('duplicate key') || voteErrorText.includes('votes_target_profile_voter_id_key');
-    notify(duplicateVote ? 'Nu poți vota de 2 ori.' : error ? error.message : 'Vot înregistrat!'); await loadPeople();
+    if(duplicateVote) {
+      setVotedProfileIds(ids=>ids.includes(current.id)?ids:[...ids,current.id]);
+      notify('Nu poți vota de 2 ori.');
+      await loadPeople();
+      return;
+    }
+    if(error){notify(error.message);return;}
+    setVotedProfileIds(ids=>ids.includes(current.id)?ids:[...ids,current.id]);
+    notify('Vot înregistrat!');
+    await loadPeople();
   }
   async function share(p) {
     const url=`${location.origin}/profile/${encodeURIComponent(p.username)}`;
@@ -248,11 +280,13 @@ setAdmin(!adminCheck.error && adminCheck.data === true);
           <label>Fotografie<input name="avatar" type="file" accept="image/png,image/jpeg,image/webp" required={!profile?.avatar_url}/></label>
           <button className="primary-button" disabled={busy}>{busy?<LoaderCircle className="spin"/>:'Salvează profilul'}</button>
         </form></section>
+      : page==='discover' && session && voteHistoryLoaded && votingPeople.length===0?<section className="content-page survey-finished"><p>Ai terminat sondajele, asteapta altele sa votezi din nou</p></section>
+      : page==='discover' && session && !voteHistoryLoaded?<section className="content-page survey-finished"><p>Se încarcă sondajele...</p></section>
       : page==='discover'?<>
         <section className="hero"><div className="eyebrow"><span className="live-dot"/> DESCOPERĂ OAMENI NOI</div><h1>Cine este <span>cunoscut?</span></h1><p>Descoperă persoane din toată lumea. Tu decizi cine merită un loc în Hall of Fame.</p></section>
         <section className="discover-layout"><div className="person-stage">
           {current?<article className="person-card"><div className="card-image">{imageOf(current)?<img src={imageOf(current)} alt=""/>:<div className="placeholder-avatar">{initials(current.display_name)}</div>}<div className="image-vignette"/><div className="person-info"><div className="person-city"><MapPin size={14}/>{current.city}</div><h2 className="person-name-line">{current.display_name} <RankBadge person={current}/></h2><p>@{current.username}</p><button className="text-link" onClick={()=>openPublicProfile(current.username)}>Vezi profilul</button></div></div>
-            <div className="vote-panel"><div className="vote-question">ÎL CUNOȘTI PE ACEST OM?</div><div className="vote-buttons"><button className="vote-known" onClick={()=>vote('known')}><Check/> CUNOSCUT</button><button className="vote-unknown" onClick={()=>vote('unknown')}><X/> NECUNOSCUT</button></div><div className="vote-stats"><span><b>{current.known_count||0}</b> cunoscut</span><span><b>{current.unknown_count||0}</b> necunoscut</span></div></div>
+            <div className="vote-panel"><div className="vote-question">ÎL CUNOȘTI PE ACEST OM?</div><div className="vote-buttons"><button className="vote-known" disabled={busy} onClick={()=>vote('known')}><Check/> CUNOSCUT</button><button className="vote-unknown" disabled={busy} onClick={()=>vote('unknown')}><X/> NECUNOSCUT</button></div><div className="vote-stats"><span><b>{current.known_count||0}</b> cunoscut</span><span><b>{current.unknown_count||0}</b> necunoscut</span></div></div>
           </article>:people.length?<div className="empty-state">Nu sunt persoane disponibile la votare momentan.</div>:<div className="empty-state">Nu există încă profiluri. Fii primul care se înscrie!</div>}
           <button className="skip-button" onClick={()=>setIndex((index+1)%Math.max(votingPeople.length,1))}><Sparkles size={16}/> Următoarea persoană</button>
         </div><aside className="side-panel"><div className="side-heading"><div><div className="eyebrow">TOP COMUNITATE</div><h3>În lumina reflectoarelor</h3></div><Trophy className="gold-icon"/></div>

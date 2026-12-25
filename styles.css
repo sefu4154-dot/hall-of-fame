@@ -47,3 +47,5 @@ footer { justify-content: space-between; }
 @media(max-width:600px){.admin-stats{grid-template-columns:repeat(2,1fr)}.admin-user .admin-actions select{max-width:100%}.admin-fab{right:14px;bottom:14px}.admin-user{padding:12px}}
 
 .verification-page{text-align:center}.verification-page>.eyebrow{justify-content:center}.verification-page .primary-button{margin-top:22px}
+
+.survey-finished{min-height:44vh;display:grid;place-items:center;text-align:center}.survey-finished p{color:#d6d2e0;font-size:16px;line-height:1.6}
