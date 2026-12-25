@@ -44,10 +44,21 @@ function App() {
 
   const notify = msg => { setNotice(msg); window.clearTimeout(window.__hofTimer); window.__hofTimer = window.setTimeout(()=>setNotice(''),4000); };
   const go = p => { setPage(p); setMobileMenu(false); if (window.location.pathname !== '/') window.history.pushState({},'','/'); window.scrollTo(0,0); };
+  const withRankOverrides = async rows => {
+    if (!supabase || !rows?.length) return rows || [];
+    const ids = rows.map(person => person.id).filter(Boolean);
+    if (!ids.length) return rows;
+    const { data, error } = await supabase.from('profiles').select('id,rank_override').in('id', ids);
+    if (error || !data) return rows;
+    const overrides = new Map(data.map(person => [person.id, person.rank_override]));
+    return rows.map(person => overrides.has(person.id)
+      ? { ...person, rank_override: overrides.get(person.id) }
+      : person);
+  };
   const loadPeople = async () => {
     if (!supabase) return;
     const {data,error} = await supabase.rpc('discover_profiles',{result_limit:40});
-    if (!error && data) setPeople(data);
+    if (!error && data) setPeople(await withRankOverrides(data));
   };
   const loadAdmin = async () => {
     if (!supabase) return;
@@ -57,7 +68,7 @@ function App() {
       supabase.from('user_bans').select('user_id')
     ]);
     if (p.error || r.error || b.error) { notify((p.error || r.error || b.error).message); return; }
-    setAdminProfiles(p.data || []); setReports(r.data || []); setBanIds((b.data || []).map(x=>x.user_id));
+    setAdminProfiles(await withRankOverrides(p.data || [])); setReports(r.data || []); setBanIds((b.data || []).map(x=>x.user_id));
   };
 
   useEffect(()=>{
@@ -135,7 +146,9 @@ setAdmin(!adminCheck.error && adminCheck.data === true);
     if(!current)return;
     if(!session){setAuthMode('signup');setAuthOpen(true);notify('Conectează-te pentru a vota.');return;}
     const {error}=await supabase.rpc('cast_vote',{target_profile:current.id,vote_choice:choice,voter_token:''});
-    notify(error ? error.message : 'Vot înregistrat!'); await loadPeople();
+    const voteErrorText = [error?.message, error?.details, error?.hint].filter(Boolean).join(' ').toLowerCase();
+    const duplicateVote = error?.code === '23505' || voteErrorText.includes('duplicate key') || voteErrorText.includes('votes_target_profile_voter_id_key');
+    notify(duplicateVote ? 'Nu poți vota de 2 ori.' : error ? error.message : 'Vot înregistrat!'); await loadPeople();
   }
   async function share(p) {
     const url=`${location.origin}/profile/${encodeURIComponent(p.username)}`;
@@ -146,6 +159,18 @@ setAdmin(!adminCheck.error && adminCheck.data === true);
   async function adminCall(fn,args,success) {
     setBusy(true); const {error}=await supabase.rpc(fn,args); setBusy(false);
     if(error)notify(error.message); else {notify(success);await loadAdmin();await loadPeople();}
+  }
+  async function setProfileRank(userId, rank) {
+    setBusy(true);
+    const { error } = await supabase.rpc('admin_set_rank', { p_user_id: userId, p_rank: rank });
+    setBusy(false);
+    if (error) { notify(error.message); return; }
+    await loadAdmin();
+    await loadPeople();
+    setAdminProfiles(current => current.map(person => person.id === userId ? { ...person, rank_override: rank } : person));
+    if (profile?.id === userId) setProfile(current => current ? { ...current, rank_override: rank } : current);
+    if (publicProfile?.id === userId) setPublicProfile(current => current ? { ...current, rank_override: rank } : current);
+    notify('Rank actualizat.');
   }
   async function signOut(){await supabase.auth.signOut();setProfile(null);setAdmin(false);go('discover');}
 
@@ -208,7 +233,7 @@ setAdmin(!adminCheck.error && adminCheck.data === true);
         <div className="eyebrow"><Shield size={15}/> PANOU ADMINISTRATOR</div><h1>Admin <span>Panel.</span></h1>
         <div className="admin-tabs">{[['overview','Prezentare'],['users','Utilizatori'],['reports','Rapoarte']].map(([k,v])=><button className={adminTab===k?'active':''} onClick={()=>setAdminTab(k)}>{v}</button>)}</div>
         {adminTab==='overview'?<div className="admin-stats"><div><Users/><b>{adminProfiles.length}</b><span>Profiluri</span></div><div><Flag/><b>{reports.length}</b><span>Rapoarte</span></div><div><Trophy/><b>{adminProfiles.reduce((n,p)=>n+Number(p.known_count||0)+Number(p.unknown_count||0),0)}</b><span>Voturi</span></div><div><ShieldAlert/><b>{banIds.length}</b><span>Suspendări</span></div></div>
-        :adminTab==='users'?<><div className="big-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Caută utilizator..."/></div><div className="admin-list">{adminProfiles.filter(p=>`${p.display_name} ${p.username} ${p.city}`.toLowerCase().includes(query.toLowerCase())).map(p=><article className="admin-user" key={p.id}><div className="admin-user-main">{imageOf(p)?<img src={imageOf(p)} alt=""/>:<div className="rank-avatar">{initials(p.display_name)}</div>}<div><b>{p.display_name}</b><small>@{p.username} · {p.city}</small><RankBadge person={p}/></div></div><div className="admin-actions"><select aria-label="Rank" value={p.rank_override||'AUTO'} onChange={e=>adminCall('admin_set_rank',{p_user_id:p.id,p_rank:e.target.value==='AUTO'?null:e.target.value},'Rank actualizat.')}><option value="AUTO">Automat</option><option value="NOTICED">NOTICED</option><option value="NOTABLE">NOTABLE</option><option value="KNOWN">KNOWN</option></select>{banIds.includes(p.id)?<button onClick={()=>adminCall('admin_remove_ban',{p_user_id:p.id},'Suspendare eliminată.')}>Deblochează</button>:<button className="danger-button" onClick={()=>{const reason=prompt('Motivul suspendării:');if(reason!==null)adminCall('admin_set_ban',{p_user_id:p.id,p_reason:reason},'Utilizator suspendat.');}}>Suspendă</button>}<button onClick={()=>{if(confirm(`Resetezi voturile pentru ${p.display_name}?`))adminCall('admin_reset_profile_votes',{p_user_id:p.id},'Voturile profilului au fost resetate.');}}><RotateCcw size={14}/> Reset voturi</button></div></article>)}</div><button className="outline-button" onClick={()=>{if(confirm('Resetezi voturile tuturor profilurilor? Această acțiune nu poate fi anulată.'))adminCall('reset_all_votes',{},'Toate voturile au fost resetate.')}}><RefreshCw size={15}/> Resetare globală voturi</button></>
+        :adminTab==='users'?<><div className="big-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Caută utilizator..."/></div><div className="admin-list">{adminProfiles.filter(p=>`${p.display_name} ${p.username} ${p.city}`.toLowerCase().includes(query.toLowerCase())).map(p=><article className="admin-user" key={p.id}><div className="admin-user-main">{imageOf(p)?<img src={imageOf(p)} alt=""/>:<div className="rank-avatar">{initials(p.display_name)}</div>}<div><b>{p.display_name}</b><small>@{p.username} · {p.city}</small><RankBadge person={p}/></div></div><div className="admin-actions"><select aria-label="Rank" disabled={busy} value={p.rank_override||'AUTO'} onChange={e=>setProfileRank(p.id,e.target.value==='AUTO'?null:e.target.value)}><option value="AUTO">Automat</option><option value="NOTICED">NOTICED</option><option value="NOTABLE">NOTABLE</option><option value="KNOWN">KNOWN</option></select>{banIds.includes(p.id)?<button onClick={()=>adminCall('admin_remove_ban',{p_user_id:p.id},'Suspendare eliminată.')}>Deblochează</button>:<button className="danger-button" onClick={()=>{const reason=prompt('Motivul suspendării:');if(reason!==null)adminCall('admin_set_ban',{p_user_id:p.id,p_reason:reason},'Utilizator suspendat.');}}>Suspendă</button>}<button onClick={()=>{if(confirm(`Resetezi voturile pentru ${p.display_name}?`))adminCall('admin_reset_profile_votes',{p_user_id:p.id},'Voturile profilului au fost resetate.');}}><RotateCcw size={14}/> Reset voturi</button></div></article>)}</div><button className="outline-button" onClick={()=>{if(confirm('Resetezi voturile tuturor profilurilor? Această acțiune nu poate fi anulată.'))adminCall('reset_all_votes',{},'Toate voturile au fost resetate.')}}><RefreshCw size={15}/> Resetare globală voturi</button></>
         :<div className="admin-list">{reports.map(r=><article className="admin-report" key={r.id}><b>Sesizare #{String(r.id).slice(0,8)}</b><p>{r.reason}</p><small>Status: {r.status}</small><div className="admin-actions"><button onClick={()=>adminCall('admin_resolve_report',{p_report_id:r.id,p_status:'reviewed'},'Raport marcat ca verificat.')}>Verificat</button><button onClick={()=>adminCall('admin_resolve_report',{p_report_id:r.id,p_status:'resolved'},'Raport rezolvat.')}>Rezolvat</button><button onClick={()=>adminCall('admin_resolve_report',{p_report_id:r.id,p_status:'dismissed'},'Raport respins.')}>Respinge</button></div></article>)}</div>}
         <button className="outline-button" onClick={loadAdmin}><RefreshCw size={15}/> Reîncarcă datele</button>
       </section>
