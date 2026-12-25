@@ -49,3 +49,5 @@ footer { justify-content: space-between; }
 .verification-page{text-align:center}.verification-page>.eyebrow{justify-content:center}.verification-page .primary-button{margin-top:22px}
 
 .survey-finished{min-height:44vh;display:grid;place-items:center;text-align:center}.survey-finished p{color:#d6d2e0;font-size:16px;line-height:1.6}
+
+.staff-badge{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;padding:4px 8px;border-radius:999px;font:800 9px 'DM Sans',sans-serif;letter-spacing:.7px;line-height:1;border:1px solid #ff9a42;color:#ff9a42;background:#ff9a4214;white-space:nowrap}.staff-dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:currentColor;box-shadow:0 0 8px currentColor}.rank-name-line .staff-badge{font-size:8px;padding:3px 6px}

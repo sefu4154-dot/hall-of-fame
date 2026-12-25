@@ -20,6 +20,9 @@ function RankBadge({ person }) {
   const rank = getRank(person);
   return <span className={`rank-badge rank-${rank.toLowerCase()}`}><span className="rank-dot"/>{rank}</span>;
 }
+function StaffBadge({ person }) {
+  return person?.is_staff ? <span className="staff-badge"><span className="staff-dot"/>STAFF</span> : null;
+}
 
 function App() {
   const [session,setSession] = useState(null);
@@ -39,6 +42,7 @@ function App() {
   const [editing,setEditing] = useState(false);
   const [publicProfile,setPublicProfile] = useState(null);
   const [admin,setAdmin] = useState(false);
+  const [owner,setOwner] = useState(false);
   const [adminTab,setAdminTab] = useState('overview');
   const [adminProfiles,setAdminProfiles] = useState([]);
   const [reports,setReports] = useState([]);
@@ -70,7 +74,7 @@ function App() {
     const [p,r,b] = await Promise.all([
       supabase.rpc('admin_list_profiles'),
       supabase.rpc('admin_list_reports'),
-      supabase.from('user_bans').select('user_id')
+      supabase.rpc('admin_list_bans')
     ]);
     if (p.error || r.error || b.error) { notify((p.error || r.error || b.error).message); return; }
     setAdminProfiles(await withProfileControls(p.data || [])); setReports(r.data || []); setBanIds((b.data || []).map(x=>x.user_id));
@@ -83,17 +87,21 @@ function App() {
     return ()=>subscription.unsubscribe();
   },[]);
   useEffect(()=>{
-    if (!supabase || !session?.user) { setProfile(null); setAdmin(false); return; }
+    if (!supabase || !session?.user) { setProfile(null); setAdmin(false); setOwner(false); return; }
     let live=true;
     (async()=>{
-const [pr, adminCheck] = await Promise.all([
+const [pr, ownerCheck, staffCheck] = await Promise.all([
   supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle(),
-  supabase.rpc('is_admin')
+  supabase.rpc('is_admin'),
+  supabase.rpc('is_staff')
 ]);
 
 if (!live) return;
-if (!pr.error) setProfile(pr.data);
-setAdmin(!adminCheck.error && adminCheck.data === true);
+if (!pr.error && pr.data) setProfile((await withProfileControls([pr.data]))[0]);
+const isOwner = !ownerCheck.error && ownerCheck.data === true;
+const isStaff = !staffCheck.error && staffCheck.data === true;
+setOwner(isOwner);
+setAdmin(isOwner || isStaff);
     })();
     return ()=>{live=false;};
   },[session]);
@@ -136,7 +144,7 @@ setAdmin(!adminCheck.error && adminCheck.data === true);
     const {data,error} = await supabase.from('profiles').select('*').eq('username',clean).eq('profile_complete',true).maybeSingle();
     setProfileLoading(false);
     if(error || !data){notify('Profilul nu a fost găsit.');return;}
-    setPublicProfile(data); setPage('public-profile');
+    setPublicProfile((await withProfileControls([data]))[0]); setPage('public-profile');
     window.history.pushState({page:'public-profile'},'',`/profile/${encodeURIComponent(clean)}`);
     window.scrollTo(0,0);
   };
@@ -153,6 +161,9 @@ setAdmin(!adminCheck.error && adminCheck.data === true);
   const ranked = useMemo(()=>[...people].sort((a,b)=>(b.known_count||0)-(a.known_count||0)),[people]);
   const needsProfile = session && (!profile?.profile_complete || editing);
   const imageOf = p => p?.avatar_url || p?.avatar;
+  const adminSections = owner
+    ? [['overview','Prezentare'],['users','Utilizatori'],['reports','Rapoarte'],['staff','Staff']]
+    : [['overview','Prezentare'],['users','Utilizatori'],['reports','Rapoarte']];
 
   async function authSubmit(e) {
     e.preventDefault(); if(!supabase)return; setBusy(true);
@@ -181,7 +192,7 @@ setAdmin(!adminCheck.error && adminCheck.data === true);
       display_name:f.get('display_name').trim(),username:f.get('username').trim().toLowerCase(),
       city:f.get('city').trim(),avatar_url:avatar,profile_complete:true
     }).eq('id',session.user.id).select().single();
-    setBusy(false); if(error)notify(error.message); else {setProfile(data);setEditing(false);notify('Profil actualizat!');loadPeople();}
+    setBusy(false); if(error)notify(error.message); else {setProfile((await withProfileControls([data]))[0]);setEditing(false);notify('Profil actualizat!');loadPeople();}
   }
   async function vote(choice) {
     if(!current)return;
@@ -234,6 +245,17 @@ setAdmin(!adminCheck.error && adminCheck.data === true);
     await loadPeople();
     notify(hiddenUntil ? 'Profil ascuns temporar din votare.' : 'Profilul este din nou disponibil la votare.');
   }
+  async function setStaffStatus(userId, enabled) {
+    setBusy(true);
+    const { error } = await supabase.rpc('admin_set_staff', { p_user_id: userId, p_is_staff: enabled });
+    setBusy(false);
+    if (error) { notify(error.message); return; }
+    await loadAdmin();
+    await loadPeople();
+    if (profile?.id === userId) setProfile(current => current ? { ...current, is_staff: enabled } : current);
+    if (publicProfile?.id === userId) setPublicProfile(current => current ? { ...current, is_staff: enabled } : current);
+    notify(enabled ? 'Staff acordat.' : 'Gradul staff eliminat.');
+  }
   async function signOut(){await supabase.auth.signOut();setProfile(null);setAdmin(false);go('discover');}
 
   const PersonLink = ({p}) => <button className="profile-open-link" onClick={()=>openPublicProfile(p.username)}>{imageOf(p)?<img src={imageOf(p)} alt=""/>:<div className="rank-avatar">{initials(p.display_name)}</div>}</button>;
@@ -285,24 +307,25 @@ setAdmin(!adminCheck.error && adminCheck.data === true);
       : page==='discover'?<>
         <section className="hero"><div className="eyebrow"><span className="live-dot"/> DESCOPERĂ OAMENI NOI</div><h1>Cine este <span>cunoscut?</span></h1><p>Descoperă persoane din toată lumea. Tu decizi cine merită un loc în Hall of Fame.</p></section>
         <section className="discover-layout"><div className="person-stage">
-          {current?<article className="person-card"><div className="card-image">{imageOf(current)?<img src={imageOf(current)} alt=""/>:<div className="placeholder-avatar">{initials(current.display_name)}</div>}<div className="image-vignette"/><div className="person-info"><div className="person-city"><MapPin size={14}/>{current.city}</div><h2 className="person-name-line">{current.display_name} <RankBadge person={current}/></h2><p>@{current.username}</p><button className="text-link" onClick={()=>openPublicProfile(current.username)}>Vezi profilul</button></div></div>
+          {current?<article className="person-card"><div className="card-image">{imageOf(current)?<img src={imageOf(current)} alt=""/>:<div className="placeholder-avatar">{initials(current.display_name)}</div>}<div className="image-vignette"/><div className="person-info"><div className="person-city"><MapPin size={14}/>{current.city}</div><h2 className="person-name-line">{current.display_name} <RankBadge person={current}/><StaffBadge person={current}/></h2><p>@{current.username}</p><button className="text-link" onClick={()=>openPublicProfile(current.username)}>Vezi profilul</button></div></div>
             <div className="vote-panel"><div className="vote-question">ÎL CUNOȘTI PE ACEST OM?</div><div className="vote-buttons"><button className="vote-known" disabled={busy} onClick={()=>vote('known')}><Check/> CUNOSCUT</button><button className="vote-unknown" disabled={busy} onClick={()=>vote('unknown')}><X/> NECUNOSCUT</button></div><div className="vote-stats"><span><b>{current.known_count||0}</b> cunoscut</span><span><b>{current.unknown_count||0}</b> necunoscut</span></div></div>
           </article>:people.length?<div className="empty-state">Nu sunt persoane disponibile la votare momentan.</div>:<div className="empty-state">Nu există încă profiluri. Fii primul care se înscrie!</div>}
           <button className="skip-button" onClick={()=>setIndex((index+1)%Math.max(votingPeople.length,1))}><Sparkles size={16}/> Următoarea persoană</button>
         </div><aside className="side-panel"><div className="side-heading"><div><div className="eyebrow">TOP COMUNITATE</div><h3>În lumina reflectoarelor</h3></div><Trophy className="gold-icon"/></div>
-          {ranked.slice(0,4).map((p,i)=><div className="rank-row" key={p.id}><span className="rank-number">{String(i+1).padStart(2,'0')}</span><PersonLink p={p}/><div className="rank-name"><b className="rank-name-line">{p.display_name} <RankBadge person={p}/></b><span>{p.city}</span></div><strong>{p.known_count||0}</strong></div>)}
+          {ranked.slice(0,4).map((p,i)=><div className="rank-row" key={p.id}><span className="rank-number">{String(i+1).padStart(2,'0')}</span><PersonLink p={p}/><div className="rank-name"><b className="rank-name-line">{p.display_name} <RankBadge person={p}/><StaffBadge person={p}/></b><span>{p.city}</span></div><strong>{p.known_count||0}</strong></div>)}
           <button className="text-link" onClick={()=>go('ranking')}>Vezi clasamentul complet <ChevronRight size={15}/></button><div className="side-note"><ShieldAlert size={16}/><span>Respectă comunitatea.</span></div>
         </aside></section>
-      </>:page==='ranking'?<section className="content-page"><div className="eyebrow">HALL OF FAME</div><h1>Clasamentul <span>popularității.</span></h1><p>Persoanele cu cele mai multe voturi „Cunoscut”.</p><div className="leaderboard">{ranked.map((p,i)=><div className="leader-row" key={p.id}><span className="leader-place">#{i+1}</span><PersonLink p={p}/><div className="rank-name"><b className="rank-name-line">{p.display_name} <RankBadge person={p}/></b><span>{p.city}</span></div><strong>{p.known_count||0}</strong></div>)}</div></section>
-      :page==='search'?<section className="content-page"><div className="eyebrow">GĂSEȘTE PE CINEVA</div><h1>Căutare <span>conturi.</span></h1><div className="big-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nume, username sau oraș..."/></div><div className="search-results">{people.filter(p=>`${p.display_name} ${p.username} ${p.city}`.toLowerCase().includes(query.toLowerCase())).map(p=><div className="leader-row" key={p.id}><PersonLink p={p}/><div className="rank-name"><b>{p.display_name} <RankBadge person={p}/></b><span>@{p.username} · {p.city}</span></div><button className="text-link" onClick={()=>openPublicProfile(p.username)}>Profil</button></div>)}</div></section>
-      :page==='profile'?<section className="content-page"><div className="eyebrow">CONTUL TĂU</div><h1>Profilul <span>meu.</span></h1>{profile?<div className="my-profile">{imageOf(profile)?<img src={imageOf(profile)} alt=""/>:<div className="placeholder-avatar">{initials(profile.display_name)}</div>}<h2>{profile.display_name} <RankBadge person={profile}/></h2><p>@{profile.username} · {profile.city}</p><button className="primary-button" onClick={()=>setEditing(true)}>Editează profilul</button><button className="outline-button" onClick={()=>share(profile)}><Share2 size={16}/> Invită prieteni</button><button className="outline-button" onClick={signOut}><LogOut size={16}/> Deconectare</button></div>:<p>Profil indisponibil.</p>}</section>
-      :page==='public-profile'?<section className="content-page"><button className="outline-button" onClick={()=>go('discover')}><ArrowLeft/> Înapoi</button>{profileLoading?<p>Se încarcă...</p>:publicProfile?<div className="my-profile public-profile-card">{imageOf(publicProfile)?<img src={imageOf(publicProfile)} alt=""/>:<div className="placeholder-avatar">{initials(publicProfile.display_name)}</div>}<div className="eyebrow">HALL OF FAME PROFILE</div><h1>{publicProfile.display_name} <RankBadge person={publicProfile}/></h1><p>@{publicProfile.username} · {publicProfile.city}</p><div className="public-profile-stats"><div><strong>{publicProfile.known_count||0}</strong><span>Cunoscut</span></div><div><strong>{publicProfile.unknown_count||0}</strong><span>Necunoscut</span></div></div><button className="primary-button" onClick={()=>share(publicProfile)}><Share2/> Invită prieteni</button></div>:<div className="empty-state">Profilul nu a fost găsit.</div>}</section>
+      </>:page==='ranking'?<section className="content-page"><div className="eyebrow">HALL OF FAME</div><h1>Clasamentul <span>popularității.</span></h1><p>Persoanele cu cele mai multe voturi „Cunoscut”.</p><div className="leaderboard">{ranked.map((p,i)=><div className="leader-row" key={p.id}><span className="leader-place">#{i+1}</span><PersonLink p={p}/><div className="rank-name"><b className="rank-name-line">{p.display_name} <RankBadge person={p}/><StaffBadge person={p}/></b><span>{p.city}</span></div><strong>{p.known_count||0}</strong></div>)}</div></section>
+      :page==='search'?<section className="content-page"><div className="eyebrow">GĂSEȘTE PE CINEVA</div><h1>Căutare <span>conturi.</span></h1><div className="big-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nume, username sau oraș..."/></div><div className="search-results">{people.filter(p=>`${p.display_name} ${p.username} ${p.city}`.toLowerCase().includes(query.toLowerCase())).map(p=><div className="leader-row" key={p.id}><PersonLink p={p}/><div className="rank-name"><b>{p.display_name} <RankBadge person={p}/><StaffBadge person={p}/></b><span>@{p.username} · {p.city}</span></div><button className="text-link" onClick={()=>openPublicProfile(p.username)}>Profil</button></div>)}</div></section>
+      :page==='profile'?<section className="content-page"><div className="eyebrow">CONTUL TĂU</div><h1>Profilul <span>meu.</span></h1>{profile?<div className="my-profile">{imageOf(profile)?<img src={imageOf(profile)} alt=""/>:<div className="placeholder-avatar">{initials(profile.display_name)}</div>}<h2>{profile.display_name} <RankBadge person={profile}/><StaffBadge person={profile}/></h2><p>@{profile.username} · {profile.city}</p><button className="primary-button" onClick={()=>setEditing(true)}>Editează profilul</button><button className="outline-button" onClick={()=>share(profile)}><Share2 size={16}/> Invită prieteni</button><button className="outline-button" onClick={signOut}><LogOut size={16}/> Deconectare</button></div>:<p>Profil indisponibil.</p>}</section>
+      :page==='public-profile'?<section className="content-page"><button className="outline-button" onClick={()=>go('discover')}><ArrowLeft/> Înapoi</button>{profileLoading?<p>Se încarcă...</p>:publicProfile?<div className="my-profile public-profile-card">{imageOf(publicProfile)?<img src={imageOf(publicProfile)} alt=""/>:<div className="placeholder-avatar">{initials(publicProfile.display_name)}</div>}<div className="eyebrow">HALL OF FAME PROFILE</div><h1>{publicProfile.display_name} <RankBadge person={publicProfile}/><StaffBadge person={publicProfile}/></h1><p>@{publicProfile.username} · {publicProfile.city}</p><div className="public-profile-stats"><div><strong>{publicProfile.known_count||0}</strong><span>Cunoscut</span></div><div><strong>{publicProfile.unknown_count||0}</strong><span>Necunoscut</span></div></div><button className="primary-button" onClick={()=>share(publicProfile)}><Share2/> Invită prieteni</button></div>:<div className="empty-state">Profilul nu a fost găsit.</div>}</section>
       :page==='admin'?<section className="content-page admin-page">
         <div className="eyebrow"><Shield size={15}/> PANOU ADMINISTRATOR</div><h1>Admin <span>Panel.</span></h1>
-        <div className="admin-tabs">{[['overview','Prezentare'],['users','Utilizatori'],['reports','Rapoarte']].map(([k,v])=><button className={adminTab===k?'active':''} onClick={()=>setAdminTab(k)}>{v}</button>)}</div>
+        <div className="admin-tabs">{adminSections.map(([k,v])=><button className={adminTab===k?'active':''} onClick={()=>setAdminTab(k)}>{v}</button>)}</div>
         {adminTab==='overview'?<div className="admin-stats"><div><Users/><b>{adminProfiles.length}</b><span>Profiluri</span></div><div><Flag/><b>{reports.length}</b><span>Rapoarte</span></div><div><Trophy/><b>{adminProfiles.reduce((n,p)=>n+Number(p.known_count||0)+Number(p.unknown_count||0),0)}</b><span>Voturi</span></div><div><ShieldAlert/><b>{banIds.length}</b><span>Suspendări</span></div></div>
-        :adminTab==='users'?<><div className="big-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Caută utilizator..."/></div><div className="admin-list">{adminProfiles.filter(p=>`${p.display_name} ${p.username} ${p.city}`.toLowerCase().includes(query.toLowerCase())).map(p=><article className="admin-user" key={p.id}><div className="admin-user-main">{imageOf(p)?<img src={imageOf(p)} alt=""/>:<div className="rank-avatar">{initials(p.display_name)}</div>}<div><b>{p.display_name}</b><small>@{p.username} · {p.city}</small><RankBadge person={p}/></div></div><div className="admin-actions"><select aria-label="Rank" disabled={busy} value={p.rank_override||'AUTO'} onChange={e=>setProfileRank(p.id,e.target.value==='AUTO'?null:e.target.value)}><option value="AUTO">Automat</option><option value="NOTICED">NOTICED</option><option value="NOTABLE">NOTABLE</option><option value="KNOWN">KNOWN</option></select>{p.discover_hidden_until&&new Date(p.discover_hidden_until).getTime()>clockNow?<button disabled={busy} onClick={()=>setDiscoverHidden(p.id,null)}>Arată la votare</button>:<select aria-label="Ascunde profilul din votare pentru" disabled={busy} defaultValue="" onChange={e=>setDiscoverHidden(p.id,Number(e.target.value))}><option value="">Ascunde din votare...</option><option value="1">1 oră</option><option value="24">24 de ore</option><option value="168">7 zile</option><option value="720">30 de zile</option></select>}{banIds.includes(p.id)?<button onClick={()=>adminCall('admin_remove_ban',{p_user_id:p.id},'Suspendare eliminată.')}>Deblochează</button>:<button className="danger-button" onClick={()=>{const reason=prompt('Motivul suspendării:');if(reason!==null)adminCall('admin_set_ban',{p_user_id:p.id,p_reason:reason},'Utilizator suspendat.');}}>Suspendă</button>}<button onClick={()=>{if(confirm(`Resetezi voturile pentru ${p.display_name}?`))adminCall('admin_reset_profile_votes',{p_user_id:p.id},'Voturile profilului au fost resetate.');}}><RotateCcw size={14}/> Reset voturi</button></div></article>)}</div><button className="outline-button" onClick={()=>{if(confirm('Resetezi voturile tuturor profilurilor? Această acțiune nu poate fi anulată.'))adminCall('reset_all_votes',{},'Toate voturile au fost resetate.')}}><RefreshCw size={15}/> Resetare globală voturi</button></>
-        :<div className="admin-list">{reports.map(r=><article className="admin-report" key={r.id}><b>Sesizare #{String(r.id).slice(0,8)}</b><p>{r.reason}</p><small>Status: {r.status}</small><div className="admin-actions"><button onClick={()=>adminCall('admin_resolve_report',{p_report_id:r.id,p_status:'reviewed'},'Raport marcat ca verificat.')}>Verificat</button><button onClick={()=>adminCall('admin_resolve_report',{p_report_id:r.id,p_status:'resolved'},'Raport rezolvat.')}>Rezolvat</button><button onClick={()=>adminCall('admin_resolve_report',{p_report_id:r.id,p_status:'dismissed'},'Raport respins.')}>Respinge</button></div></article>)}</div>}
+        :adminTab==='users'?<><div className="big-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Caută utilizator..."/></div><div className="admin-list">{adminProfiles.filter(p=>`${p.display_name} ${p.username} ${p.city}`.toLowerCase().includes(query.toLowerCase())).map(p=><article className="admin-user" key={p.id}><div className="admin-user-main">{imageOf(p)?<img src={imageOf(p)} alt=""/>:<div className="rank-avatar">{initials(p.display_name)}</div>}<div><b>{p.display_name}</b><small>@{p.username} · {p.city}</small><RankBadge person={p}/><StaffBadge person={p}/></div></div><div className="admin-actions"><select aria-label="Rank" disabled={busy} value={p.rank_override||'AUTO'} onChange={e=>setProfileRank(p.id,e.target.value==='AUTO'?null:e.target.value)}><option value="AUTO">Automat</option><option value="NOTICED">NOTICED</option><option value="NOTABLE">NOTABLE</option><option value="KNOWN">KNOWN</option></select>{p.discover_hidden_until&&new Date(p.discover_hidden_until).getTime()>clockNow?<button disabled={busy} onClick={()=>setDiscoverHidden(p.id,null)}>Arată la votare</button>:<select aria-label="Ascunde profilul din votare pentru" disabled={busy} defaultValue="" onChange={e=>setDiscoverHidden(p.id,Number(e.target.value))}><option value="">Ascunde din votare...</option><option value="1">1 oră</option><option value="24">24 de ore</option><option value="168">7 zile</option><option value="720">30 de zile</option></select>}{banIds.includes(p.id)?<button onClick={()=>adminCall('admin_remove_ban',{p_user_id:p.id},'Suspendare eliminată.')}>Deblochează</button>:<button className="danger-button" onClick={()=>{const reason=prompt('Motivul suspendării:');if(reason!==null)adminCall('admin_set_ban',{p_user_id:p.id,p_reason:reason},'Utilizator suspendat.');}}>Suspendă</button>}<button onClick={()=>{if(confirm(`Resetezi voturile pentru ${p.display_name}?`))adminCall('admin_reset_profile_votes',{p_user_id:p.id},'Voturile profilului au fost resetate.');}}><RotateCcw size={14}/> Reset voturi</button></div></article>)}</div>{owner&&<button className="outline-button" onClick={()=>{if(confirm('Resetezi voturile tuturor profilurilor? Această acțiune nu poate fi anulată.'))adminCall('reset_all_votes',{},'Toate voturile au fost resetate.')}}><RefreshCw size={15}/> Resetare globală voturi</button>}</>
+        :adminTab==='staff'&&owner?<><p>Doar tu poți acorda sau retrage gradul staff.</p><div className="big-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Caută persoană..."/></div><div className="admin-list">{adminProfiles.filter(p=>[p.display_name,p.username,p.city].some(value=>(value||'').toLowerCase().includes(query.toLowerCase()))).map(p=><article className="admin-user" key={p.id}><div className="admin-user-main">{imageOf(p)?<img src={imageOf(p)} alt=""/>:<div className="rank-avatar">{initials(p.display_name)}</div>}<div><b>{p.display_name}</b><small>@{p.username} · {p.city}</small>{p.is_staff&&<StaffBadge person={p}/>}</div></div>{p.id===session?.user?.id?<span>Tu (proprietar)</span>:<button disabled={busy} onClick={()=>setStaffStatus(p.id,!p.is_staff)}>{p.is_staff?'Elimină staff':'Oferă staff'}</button>}</article>)}</div></>
+:<div className="admin-list">{reports.map(r=><article className="admin-report" key={r.id}><b>Sesizare #{String(r.id).slice(0,8)}</b><p>{r.reason}</p><small>Status: {r.status}</small><div className="admin-actions"><button onClick={()=>adminCall('admin_resolve_report',{p_report_id:r.id,p_status:'reviewed'},'Raport marcat ca verificat.')}>Verificat</button><button onClick={()=>adminCall('admin_resolve_report',{p_report_id:r.id,p_status:'resolved'},'Raport rezolvat.')}>Rezolvat</button><button onClick={()=>adminCall('admin_resolve_report',{p_report_id:r.id,p_status:'dismissed'},'Raport respins.')}>Respinge</button></div></article>)}</div>}
         <button className="outline-button" onClick={loadAdmin}><RefreshCw size={15}/> Reîncarcă datele</button>
       </section>
       :null}
