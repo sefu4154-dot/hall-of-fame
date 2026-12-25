@@ -161,8 +161,21 @@ setAdmin(!adminCheck.error && adminCheck.data === true);
       </nav>
       <div className="top-actions">
         <button className="search-trigger" onClick={()=>go('search')}><Search size={18}/><span>Caută persoane</span></button>
-        {session?<button className="avatar-button" onClick={()=>go('profile')}>{imageOf(profile)?<img src={imageOf(profile)} alt=""/>:<UserRound/>}</button>:<button className="login-button" onClick={()=>{setAuthMode('login');setAuthOpen(true);}}><LogIn size={16}/> Intră în cont</button>}
-        <button className="menu-button" onClick={()=>setMobileMenu(!mobileMenu)}><Menu/></button>
+ {session ? (
+  <button className="avatar-button" onClick={() => go('profile')}>
+    {imageOf(profile) ? <img src={imageOf(profile)} alt="" /> : <UserRound />}
+  </button>
+) : (
+  <button className="login-button" onClick={() => {
+    setAuthMode('login');
+    setAuthOpen(true);
+  }}>
+    <LogIn size={16} /> Intră în cont
+  </button>
+)}
+<button className="menu-button" onClick={() => setMobileMenu(!mobileMenu)}>
+  <Menu />
+</button>
       </div>
     </header>
     {mobileMenu&&<div className="mobile-nav"><button onClick={()=>go('discover')}>Descoperă</button><button onClick={()=>go('ranking')}>Clasament</button><button onClick={()=>go('search')}>Căutare</button></div>}
