@@ -45,3 +45,5 @@ footer { justify-content: space-between; }
 .public-profile-stats div{display:grid;gap:5px}.public-profile-stats strong{font:700 24px 'Space Grotesk';color:#c7b1ff}.public-profile-stats span{font-size:10px;color:#9693a5}
 .public-profile-card .primary-button{margin:5px}
 @media(max-width:600px){.admin-stats{grid-template-columns:repeat(2,1fr)}.admin-user .admin-actions select{max-width:100%}.admin-fab{right:14px;bottom:14px}.admin-user{padding:12px}}
+
+.verification-page{text-align:center}.verification-page>.eyebrow{justify-content:center}.verification-page .primary-button{margin-top:22px}

@@ -30,6 +30,7 @@ function App() {
   const [query,setQuery] = useState('');
   const [authOpen,setAuthOpen] = useState(false);
   const [authMode,setAuthMode] = useState('signup');
+  const [pendingVerificationEmail,setPendingVerificationEmail] = useState(()=>window.localStorage.getItem('hof_pending_verification_email')||'');
   const [busy,setBusy] = useState(false);
   const [notice,setNotice] = useState('');
   const [mobileMenu,setMobileMenu] = useState(false);
@@ -94,6 +95,12 @@ setAdmin(!adminCheck.error && adminCheck.data === true);
     })();
     return ()=>{live=false;};
   },[session]);
+  useEffect(()=>{
+    if (session?.user?.email_confirmed_at || session?.user?.confirmed_at) {
+      window.localStorage.removeItem('hof_pending_verification_email');
+      setPendingVerificationEmail('');
+    }
+  },[session]);
   useEffect(()=>{loadPeople();},[]);
   useEffect(()=>{ if(page==='admin' && admin) loadAdmin(); },[page,admin]);
   useEffect(()=>{
@@ -132,8 +139,14 @@ setAdmin(!adminCheck.error && adminCheck.data === true);
     const result=authMode==='signup'
       ? await supabase.auth.signUp({email:f.get('email'),password:f.get('password')})
       : await supabase.auth.signInWithPassword({email:f.get('email'),password:f.get('password')});
-    setBusy(false); if(result.error) notify(result.error.message);
-    else {setAuthOpen(false);notify(authMode==='signup'?'Cont creat! Verifică emailul dacă ți se cere.':'Te-ai conectat.');}
+    setBusy(false);
+    if(result.error) notify(result.error.message);
+    else if(authMode==='signup' && !result.data?.user?.email_confirmed_at && !result.data?.user?.confirmed_at) {
+      const email=String(f.get('email')).trim();
+      window.localStorage.setItem('hof_pending_verification_email',email);
+      setPendingVerificationEmail(email);
+      setAuthOpen(false);
+    } else {setAuthOpen(false);notify(authMode==='signup'?'Cont creat!':'Te-ai conectat.');}
   }
   async function saveProfile(e) {
     e.preventDefault(); if(!session)return; setBusy(true);
@@ -223,7 +236,7 @@ setAdmin(!adminCheck.error && adminCheck.data === true);
     {mobileMenu&&<div className="mobile-nav"><button onClick={()=>go('discover')}>Descoperă</button><button onClick={()=>go('ranking')}>Clasament</button><button onClick={()=>go('search')}>Căutare</button></div>}
     <main>
       {!configured&&<div className="setup-banner">Configurează Supabase pentru conturi și date reale.</div>}
-      {needsProfile?<section className="profile-setup"><div className="eyebrow">BINE AI VENIT ÎN COMUNITATE</div><h1>Construiește-ți <span>profilul.</span></h1><p>Completează toate câmpurile pentru a apărea în Hall of Fame.</p>
+      {pendingVerificationEmail ? <section className="content-page verification-page"><div className="eyebrow">VERIFICARE EMAIL</div><h1>Verifică <span>emailul.</span></h1><p>Am trimis un link de confirmare la <strong>{pendingVerificationEmail}</strong>. Verifică inboxul și folderul Spam/Junk, apoi deschide linkul din mesaj pentru a continua.</p><button className="primary-button" onClick={()=>{window.localStorage.removeItem("hof_pending_verification_email");setPendingVerificationEmail("");setAuthMode("login");setAuthOpen(true);}}>Înapoi la conectare</button></section> : needsProfile?<section className="profile-setup"><div className="eyebrow">BINE AI VENIT ÎN COMUNITATE</div><h1>Construiește-ți <span>profilul.</span></h1><p>Completează toate câmpurile pentru a apărea în Hall of Fame.</p>
         <form className="edit-form" onSubmit={saveProfile}>
           <label>Nume afișat<input name="display_name" required minLength="2" defaultValue={profile?.display_name||''}/></label>
           <label>Username<input name="username" required pattern="[a-zA-Z0-9._]{3,24}" defaultValue={profile?.username||''}/></label>
