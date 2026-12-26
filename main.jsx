@@ -84,7 +84,13 @@ function App() {
   useEffect(()=>{
     if (!supabase) return;
     supabase.auth.getSession().then(({data})=>setSession(data.session));
-    const {data:{subscription}} = supabase.auth.onAuthStateChange((_e,s)=>setSession(s));
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((event,s)=>{
+      setSession(s);
+      if(event==='PASSWORD_RECOVERY'){
+        setAuthMode('reset');
+        setAuthOpen(true);
+      }
+    });
     return ()=>subscription.unsubscribe();
   },[]);
   useEffect(()=>{
@@ -185,6 +191,24 @@ setAdmin(isOwner || isStaff);
   async function authSubmit(e) {
     e.preventDefault(); if(!supabase)return; setBusy(true);
     const f=new FormData(e.currentTarget);
+    if(authMode==='forgot'){
+      const email=String(f.get('email')).trim();
+      const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
+      setBusy(false);
+      if(error)notify(error.message);
+      else {setAuthOpen(false);setAuthMode('login');notify('Am trimis linkul de resetare. Verifică inboxul și folderul Spam.');}
+      return;
+    }
+    if(authMode==='reset'){
+      const password=String(f.get('password')||'');
+      const confirmation=String(f.get('password_confirmation')||'');
+      if(password!==confirmation){setBusy(false);notify('Parolele nu se potrivesc.');return;}
+      const {error}=await supabase.auth.updateUser({password});
+      setBusy(false);
+      if(error)notify(error.message);
+      else {setAuthOpen(false);setAuthMode('login');notify('Parola a fost schimbată.');}
+      return;
+    }
     const result=authMode==='signup'
       ? await supabase.auth.signUp({email:f.get('email'),password:f.get('password')})
       : await supabase.auth.signInWithPassword({email:f.get('email'),password:f.get('password')});
@@ -383,7 +407,7 @@ setAdmin(isOwner || isStaff);
       :null}
     </main>
     <footer><div className="footer-brand"><img src="/hall-of-fame-logo.png" alt=""/> HALL OF FAME</div><span>© 2026 HALL OF FAME</span></footer>
-    {authOpen&&<div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><div className="auth-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setAuthOpen(false)}>×</button><div className="brand-mark large"><Crown/></div><h2>{authMode==='signup'?'Intră în Hall of Fame':'Bine ai revenit'}</h2><p>{authMode==='signup'?'Creează-ți contul și fă-te cunoscut.':'Conectează-te la contul tău.'}</p><form onSubmit={authSubmit}><label>Email<input name="email" type="email" required/></label><label>Parolă<input name="password" type="password" required minLength="6"/></label><button className="primary-button" disabled={busy}>{busy?<LoaderCircle className="spin"/>:authMode==='signup'?'Creează cont':'Conectează-te'}</button></form><button className="switch-auth" onClick={()=>setAuthMode(authMode==='signup'?'login':'signup')}>{authMode==='signup'?'Ai deja cont? Conectează-te':'Nu ai cont? Înregistrează-te'}</button></div></div>}
+    {authOpen&&<div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><div className="auth-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setAuthOpen(false)}>×</button><div className="brand-mark large"><Crown/></div><h2>{authMode==='signup'?'Intră în Hall of Fame':authMode==='forgot'?'Ai uitat parola?':authMode==='reset'?'Alege o parolă nouă':'Bine ai revenit'}</h2><p>{authMode==='signup'?'Creează-ți contul și fă-te cunoscut.':authMode==='forgot'?'Introdu adresa contului și îți trimitem linkul de resetare.':authMode==='reset'?'Alege și confirmă parola nouă.':'Conectează-te la contul tău.'}</p><form onSubmit={authSubmit}>{authMode!=='reset'&&<label>Email<input name="email" type="email" required autoComplete="email"/></label>}{authMode!=='forgot'&&<label>{authMode==='reset'?'Parolă nouă':'Parolă'}<input name="password" type="password" required minLength="6" autoComplete={authMode==='reset'?'new-password':authMode==='signup'?'new-password':'current-password'}/></label>}{authMode==='reset'&&<label>Confirmă parola nouă<input name="password_confirmation" type="password" required minLength="6" autoComplete="new-password"/></label>}<button className="primary-button" disabled={busy}>{busy?<LoaderCircle className="spin"/>:authMode==='signup'?'Creează cont':authMode==='forgot'?'Trimite linkul':authMode==='reset'?'Schimbă parola':'Conectează-te'}</button></form>{authMode==='login'&&<button type="button" className="forgot-password" onClick={()=>setAuthMode('forgot')}>Ai uitat parola?</button>}{authMode==='signup'||authMode==='login'?<button className="switch-auth" onClick={()=>setAuthMode(authMode==='signup'?'login':'signup')}>{authMode==='signup'?'Ai deja cont? Conectează-te':'Nu ai cont? Înregistrează-te'}</button>:authMode==='forgot'?<button className="switch-auth" onClick={()=>setAuthMode('login')}>Înapoi la conectare</button>:null}</div></div>}
     {notice&&<div className="toast">{notice}</div>}
     {session&&admin&&<button className="admin-fab" onClick={()=>go('admin')}><Shield size={17}/> Admin</button>}
   </div>;
