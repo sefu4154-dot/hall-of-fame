@@ -97,7 +97,7 @@ function App() {
     if (!ids.length) return rows;
     const { data, error } = await supabase.rpc('get_profile_positions', { p_user_ids: ids });
     if (error || !data) return rows;
-    const positions = new Map(data.map(item => [item.user_id, Number(item.position)]));
+    const positions = new Map(data.map(item => [item.user_id, Number(item.leaderboard_position)]));
     return rows.map(person => ({ ...person, leaderboard_position: positions.get(person.id) ?? null }));
   };
   const loadPeople = async () => {

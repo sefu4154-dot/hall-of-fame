@@ -3,7 +3,7 @@
 -- for a stable order when two profiles have the same vote count.
 
 create or replace function public.get_profile_positions(p_user_ids uuid[])
-returns table (user_id uuid, position bigint)
+returns table (user_id uuid, leaderboard_position bigint)
 language sql
 stable
 security definer
@@ -14,11 +14,11 @@ as $$
       p.id,
       row_number() over (
         order by coalesce(p.known_count, 0) desc, p.created_at asc, p.id asc
-      ) as position
+      ) as leaderboard_position
     from public.profiles as p
     where p.profile_complete is true
   )
-  select ranked.id, ranked.position
+  select ranked.id, ranked.leaderboard_position
   from ordered_profiles as ranked
   where ranked.id = any(coalesce(p_user_ids, array[]::uuid[]));
 $$;
