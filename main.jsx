@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import cityData from './cities-ro.json';
 import {
   Crown, Compass, Trophy, Search, UserRound, LogIn, LogOut, MapPin,
-  Check, X, Menu, Sparkles, ShieldAlert, LoaderCircle, ChevronRight,
+  Check, X, Menu, Sparkles, ShieldAlert, LoaderCircle, ChevronRight, Ban, EyeOff,
   Share2, ArrowLeft, Copy, Shield, Users, Flag, RotateCcw, RefreshCw, Instagram
 } from 'lucide-react';
 import './styles.css';
@@ -32,6 +32,8 @@ function InstagramHandle({ username }) {
 
 function App() {
   const [session,setSession] = useState(null);
+  const [ownBan,setOwnBan] = useState(null);
+  const [banCheckComplete,setBanCheckComplete] = useState(false);
   const [profile,setProfile] = useState(null);
   const [people,setPeople] = useState([]);
   const [votedProfileIds,setVotedProfileIds] = useState([]);
@@ -100,6 +102,22 @@ function App() {
     return ()=>subscription.unsubscribe();
   },[]);
   useEffect(()=>{
+    if (!session?.user?.id) {
+      setOwnBan(null);
+      setBanCheckComplete(true);
+      return;
+    }
+    let live=true;
+    setBanCheckComplete(false);
+    (async()=>{
+      const {data,error}=await supabase.rpc('get_my_ban_status');
+      if(!live)return;
+      setOwnBan(!error&&data?.length?data[0]:null);
+      setBanCheckComplete(true);
+    })();
+    return ()=>{live=false;};
+  },[session?.user?.id]);
+  useEffect(()=>{
     if (!supabase || !session?.user) { setProfile(null); setAdmin(false); setOwner(false); return; }
     let live=true;
     (async()=>{
@@ -118,6 +136,19 @@ setAdmin(isOwner || isStaff);
     })();
     return ()=>{live=false;};
   },[session]);
+  useEffect(()=>{
+    if(!session?.user?.id||page!=='profile')return;
+    let live=true;
+    const refreshOwnProfile=async()=>{
+      const {data,error}=await supabase.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
+      if(!live||error||!data)return;
+      const [updated]=await withProfileControls([data]);
+      if(live)setProfile(updated);
+    };
+    refreshOwnProfile();
+    const timer=window.setInterval(refreshOwnProfile,15000);
+    return ()=>{live=false;window.clearInterval(timer);};
+  },[session?.user?.id,page]);
   useEffect(()=>{
     let live=true;
     if (!session?.user) {
@@ -190,6 +221,9 @@ setAdmin(isOwner || isStaff);
   const ranked = useMemo(()=>[...people].sort((a,b)=>(b.known_count||0)-(a.known_count||0)),[people]);
   const needsProfile = session && (!profile?.profile_complete || editing);
   const imageOf = p => p?.avatar_url || p?.avatar;
+  const hiddenDaysRemaining = profile?.discover_hidden_until
+    ? Math.max(0, Math.ceil((new Date(profile.discover_hidden_until).getTime() - clockNow) / 86400000))
+    : 0;
   const adminSections = owner
     ? [['overview','Prezentare'],['users','Utilizatori'],['reports','Rapoarte'],['staff','Staff']]
     : [['overview','Prezentare'],['users','Utilizatori'],['reports','Rapoarte']];
@@ -325,6 +359,8 @@ setAdmin(isOwner || isStaff);
     if (error) { notify(error.message); return; }
     await loadAdmin();
     await loadPeople();
+    if (profile?.id === userId) setProfile(current => current ? { ...current, discover_hidden_until: hiddenUntil } : current);
+    if (publicProfile?.id === userId) setPublicProfile(current => current ? { ...current, discover_hidden_until: hiddenUntil } : current);
     notify(hiddenUntil ? 'Profil ascuns temporar din votare.' : 'Profilul este din nou disponibil la votare.');
   }
   async function setStaffStatus(userId, enabled) {
@@ -399,7 +435,7 @@ setAdmin(isOwner || isStaff);
         </aside></section>
       </>:page==='ranking'?<section className="content-page"><div className="eyebrow">HALL OF FAME</div><h1>Clasamentul <span>popularității.</span></h1><p>Persoanele cu cele mai multe voturi „Cunoscut”.</p><div className="leaderboard">{ranked.map((p,i)=><div className="leader-row" key={p.id}><span className="leader-place">#{i+1}</span><PersonLink p={p}/><div className="rank-name"><b className="rank-name-line">{p.display_name} <RankBadge person={p}/><FounderBadge person={p}/><StaffBadge person={p}/></b><span>{p.city}</span></div><strong>{p.known_count||0}</strong></div>)}</div></section>
       :page==='search'?<section className="content-page"><div className="eyebrow">GĂSEȘTE PE CINEVA</div><h1>Căutare <span>conturi.</span></h1><div className="big-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nume, username Instagram sau oraș..."/></div><div className="search-results">{people.filter(p=>`${p.display_name} ${p.username} ${p.city}`.toLowerCase().includes(query.toLowerCase())).map(p=><div className="leader-row" key={p.id}><PersonLink p={p}/><div className="rank-name"><b>{p.display_name} <RankBadge person={p}/><FounderBadge person={p}/><StaffBadge person={p}/></b><span className="search-person-meta"><InstagramHandle username={p.username}/><span>· {p.city}</span></span></div><button className="text-link" onClick={()=>openPublicProfile(p.username)}>Profil</button></div>)}</div></section>
-      :page==='profile'?<section className="content-page"><div className="eyebrow">CONTUL TĂU</div><h1>Profilul <span>meu.</span></h1>{profile?<div className="my-profile">{imageOf(profile)?<img src={imageOf(profile)} alt=""/>:<div className="placeholder-avatar">{initials(profile.display_name)}</div>}<h2>{profile.display_name} <RankBadge person={profile}/><FounderBadge person={profile}/><StaffBadge person={profile}/></h2><p className="profile-instagram-meta"><InstagramHandle username={profile.username}/><span>· {profile.city}</span></p><button className="primary-button" onClick={()=>setEditing(true)}>Editează profilul</button><button className="outline-button" onClick={()=>share(profile)}><Share2 size={16}/> Invită prieteni</button><button className="outline-button" onClick={signOut}><LogOut size={16}/> Deconectare</button></div>:<p>Profil indisponibil.</p>}</section>
+      :page==='profile'?<section className="content-page"><div className="eyebrow">CONTUL TĂU</div><h1>Profilul <span>meu.</span></h1>{profile?<div className="my-profile">{imageOf(profile)?<img src={imageOf(profile)} alt=""/>:<div className="placeholder-avatar">{initials(profile.display_name)}</div>}<h2>{profile.display_name} <RankBadge person={profile}/><FounderBadge person={profile}/><StaffBadge person={profile}/></h2><p className="profile-instagram-meta"><InstagramHandle username={profile.username}/><span>· {profile.city}</span></p>{hiddenDaysRemaining>0&&<div className="visibility-notice"><EyeOff size={17}/><div><strong>Sondajul tău este invizibil</strong><span>Mai este invizibil pentru încă {hiddenDaysRemaining} {hiddenDaysRemaining===1?'zi':'zile'}.</span></div></div>}<button className="primary-button" onClick={()=>setEditing(true)}>Editează profilul</button><button className="outline-button" onClick={()=>share(profile)}><Share2 size={16}/> Invită prieteni</button><button className="outline-button" onClick={signOut}><LogOut size={16}/> Deconectare</button></div>:<p>Profil indisponibil.</p>}</section>
       :page==='public-profile'?<section className="content-page"><button className="outline-button" onClick={()=>go('discover')}><ArrowLeft/> Înapoi</button>{profileLoading?<p>Se încarcă...</p>:publicProfile?<div className="my-profile public-profile-card">{imageOf(publicProfile)?<img src={imageOf(publicProfile)} alt=""/>:<div className="placeholder-avatar">{initials(publicProfile.display_name)}</div>}<h1>{publicProfile.display_name} <RankBadge person={publicProfile}/><FounderBadge person={publicProfile}/><StaffBadge person={publicProfile}/></h1><p className="profile-instagram-meta"><InstagramHandle username={publicProfile.username}/><span>· {publicProfile.city}</span></p><div className="public-profile-stats"><div><strong>{publicProfile.known_count||0}</strong><span>Cunoscut</span></div><div><strong>{publicProfile.unknown_count||0}</strong><span>Necunoscut</span></div></div><button className="primary-button" onClick={()=>share(publicProfile)}><Share2/> Invită prieteni</button></div>:<div className="empty-state">Profilul nu a fost găsit.</div>}</section>
       :page==='admin'?<section className="content-page admin-page">
         <div className="eyebrow"><Shield size={15}/> PANOU ADMINISTRATOR</div><h1>Admin <span>Panel.</span></h1>
@@ -416,6 +452,8 @@ setAdmin(isOwner || isStaff);
     {authOpen&&<div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><div className="auth-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setAuthOpen(false)}>×</button><div className="brand-mark large"><Crown/></div><h2>{authMode==='signup'?'Intră în Hall of Fame':authMode==='forgot'?'Ai uitat parola?':authMode==='reset'?'Alege o parolă nouă':'Bine ai revenit'}</h2><p>{authMode==='signup'?'Creează-ți contul și fă-te cunoscut.':authMode==='forgot'?'Introdu adresa contului și îți trimitem linkul de resetare.':authMode==='reset'?'Alege și confirmă parola nouă.':'Conectează-te la contul tău.'}</p><form onSubmit={authSubmit}>{authMode!=='reset'&&<label>Email<input name="email" type="email" required autoComplete="email"/></label>}{authMode!=='forgot'&&<label>{authMode==='reset'?'Parolă nouă':'Parolă'}<input name="password" type="password" required minLength="6" autoComplete={authMode==='reset'?'new-password':authMode==='signup'?'new-password':'current-password'}/></label>}{authMode==='reset'&&<label>Confirmă parola nouă<input name="password_confirmation" type="password" required minLength="6" autoComplete="new-password"/></label>}<button className="primary-button" disabled={busy}>{busy?<LoaderCircle className="spin"/>:authMode==='signup'?'Creează cont':authMode==='forgot'?'Trimite linkul':authMode==='reset'?'Schimbă parola':'Conectează-te'}</button></form>{authMode==='login'&&<button type="button" className="forgot-password" onClick={()=>setAuthMode('forgot')}>Ai uitat parola?</button>}{authMode==='signup'||authMode==='login'?<button className="switch-auth" onClick={()=>setAuthMode(authMode==='signup'?'login':'signup')}>{authMode==='signup'?'Ai deja cont? Conectează-te':'Nu ai cont? Înregistrează-te'}</button>:authMode==='forgot'?<button className="switch-auth" onClick={()=>setAuthMode('login')}>Înapoi la conectare</button>:null}</div></div>}
     {notice&&<div className="toast">{notice}</div>}
     {session&&admin&&<button className="admin-fab" onClick={()=>go('admin')}><Shield size={17}/> Admin</button>}
+    {session&&!banCheckComplete&&<div className="account-status-overlay"><div className="ban-checking"><LoaderCircle className="spin" size={24}/> Se verifică starea contului...</div></div>}
+    {ownBan&&<div className="account-status-overlay"><section className="suspended-card"><div className="banned-symbol"><Ban size={48}/></div><div className="banned-word">BANNED</div><h1>Acest cont este suspendat</h1>{ownBan.reason&&<p>Motiv: {ownBan.reason}</p>}<button className="outline-button" onClick={signOut}><LogOut size={15}/> Deconectare</button></section></div>}
   </div>;
 }
 createRoot(document.getElementById('root')).render(<App/>);
