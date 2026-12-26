@@ -413,6 +413,7 @@ setAdmin(isOwner || isStaff);
         <button className={page==='ranking'?'active':''} onClick={()=>go('ranking')}><Trophy size={17}/> Clasament</button>
         <button className={page==='search'?'active':''} onClick={()=>go('search')}><Search size={17}/> Căutare</button>
       </nav>
+      <a className="instagram-channel-link" href="https://www.instagram.com/channel/Aba0hhoAcnxdY8Ol/" target="_blank" rel="noopener noreferrer" title="Canal Instagram"><Instagram size={17}/><span>Canal Instagram</span></a>
       <div className="top-actions">
         <button className="search-trigger" onClick={()=>go('search')}><Search size={18}/><span>Caută persoane</span></button>
  {session ? (
