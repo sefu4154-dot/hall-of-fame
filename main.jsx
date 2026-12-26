@@ -371,6 +371,40 @@ setAdmin(isOwner || isStaff);
     window.history.pushState({},'', '/');
     window.scrollTo(0,0);
   }
+  async function openProfileSurvey(person) {
+    if (!session) {
+      setAuthMode('login');
+      setAuthOpen(true);
+      notify('Conectează-te pentru a vota la acest sondaj.');
+      return;
+    }
+    if (person.id === session.user.id) {
+      notify('Nu poți vota propriul sondaj.');
+      return;
+    }
+    let hasVoted = votedProfileIds.includes(person.id);
+    if (!voteHistoryLoaded) {
+      const { data, error } = await supabase.rpc('get_voted_profile_ids');
+      if (error) { notify(error.message); return; }
+      const ids = (data || []).map(row => row.target_profile);
+      setVotedProfileIds(ids);
+      hasVoted = ids.includes(person.id);
+    }
+    if (hasVoted) {
+      notify('Ai votat deja acest sondaj!');
+      return;
+    }
+    if (person.discover_hidden_until && new Date(person.discover_hidden_until).getTime() > Date.now()) {
+      notify('Acest sondaj este ascuns momentan.');
+      return;
+    }
+    setForcedSurveyProfile(person);
+    setIndex(0);
+    setPage('discover');
+    setMobileMenu(false);
+    window.history.pushState({},'', '/');
+    window.scrollTo(0,0);
+  }
   async function adminCall(fn,args,success) {
     setBusy(true); const {error}=await supabase.rpc(fn,args); setBusy(false);
     if(error)notify(error.message); else {
@@ -488,7 +522,7 @@ setAdmin(isOwner || isStaff);
       </>:page==='ranking'?<section className="content-page"><div className="eyebrow">HALL OF FAME</div><h1>Clasamentul <span>popularității.</span></h1><p>Persoanele cu cele mai multe voturi „Cunoscut”.</p><div className="leaderboard">{leaderboardProfiles.map((p,i)=><div className="leader-row" key={p.id}><span className="leader-place">#{p.leaderboard_position||i+1}</span><PersonLink p={p}/><div className="rank-name"><b className="rank-name-line">{p.display_name} <RankBadge person={p}/><FounderBadge person={p}/><CofounderBadge person={p}/><SupporterBadge person={p}/><StaffBadge person={p}/></b><span>{p.city}</span></div><strong>{p.known_count||0}</strong></div>)}</div></section>
       :page==='search'?<section className="content-page"><div className="eyebrow">GĂSEȘTE PE CINEVA</div><h1>Căutare <span>conturi.</span></h1><div className="big-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nume, username Instagram sau oraș..."/></div><div className="search-results">{people.filter(p=>`${p.display_name} ${p.username} ${p.city}`.toLowerCase().includes(query.toLowerCase())).map(p=><div className="leader-row" key={p.id}><PersonLink p={p}/><div className="rank-name"><b>{p.display_name} <RankBadge person={p}/><FounderBadge person={p}/><CofounderBadge person={p}/><SupporterBadge person={p}/><StaffBadge person={p}/></b><span className="search-person-meta"><InstagramHandle username={p.username}/><span>· {p.city}</span></span><LeaderboardPosition person={p}/></div><button className="text-link" onClick={()=>openPublicProfile(p.username)}>Profil</button></div>)}</div></section>
       :page==='profile'?<section className="content-page"><div className="eyebrow">CONTUL TĂU</div><h1>Profilul <span>meu.</span></h1>{profile?<div className="my-profile">{imageOf(profile)?<img src={imageOf(profile)} alt=""/>:<div className="placeholder-avatar">{initials(profile.display_name)}</div>}<h2>{profile.display_name} <FounderBadge person={profile}/><CofounderBadge person={profile}/><SupporterBadge person={profile}/><StaffBadge person={profile}/></h2><p className="profile-instagram-meta"><InstagramHandle username={profile.username}/><span>· {profile.city}</span></p><div className="public-profile-stats"><div><strong>{profile.known_count||0}</strong><span>Cunoscut</span></div><div><strong>{profile.unknown_count||0}</strong><span>Necunoscut</span></div></div><LeaderboardPosition person={profile} className="profile-position"/><RankProgress person={profile}/>{hiddenDaysRemaining>0&&<div className="visibility-notice"><EyeOff size={17}/><div><strong>Sondajul tău este invizibil</strong><span>Mai este invizibil pentru încă {hiddenDaysRemaining} {hiddenDaysRemaining===1?'zi':'zile'}.</span></div></div>}<button className="primary-button" onClick={()=>setEditing(true)}>Editează profilul</button><button className="outline-button" onClick={()=>copyProfileLink(profile)}><Copy size={16}/> Copiază linkul</button><button className="outline-button" onClick={signOut}><LogOut size={16}/> Deconectare</button></div>:<p>Profil indisponibil.</p>}</section>
-      :page==='public-profile'?<section className="content-page"><button className="outline-button" onClick={()=>go('discover')}><ArrowLeft/> Înapoi</button>{profileLoading?<p>Se încarcă...</p>:publicProfile?<div className="my-profile public-profile-card">{imageOf(publicProfile)?<img src={imageOf(publicProfile)} alt=""/>:<div className="placeholder-avatar">{initials(publicProfile.display_name)}</div>}<h1>{publicProfile.display_name} <FounderBadge person={publicProfile}/><CofounderBadge person={publicProfile}/><SupporterBadge person={publicProfile}/><StaffBadge person={publicProfile}/></h1><p className="profile-instagram-meta"><InstagramHandle username={publicProfile.username}/><span>· {publicProfile.city}</span></p><div className="public-profile-stats"><div><strong>{publicProfile.known_count||0}</strong><span>Cunoscut</span></div><div><strong>{publicProfile.unknown_count||0}</strong><span>Necunoscut</span></div></div><LeaderboardPosition person={publicProfile} className="profile-position"/><RankProgress person={publicProfile}/><button className="primary-button" onClick={()=>copyProfileLink(publicProfile)}><Copy/> Copiază linkul</button></div>:<div className="empty-state">Profilul nu a fost găsit.</div>}</section>
+      :page==='public-profile'?<section className="content-page"><button className="outline-button" onClick={()=>go('discover')}><ArrowLeft/> Înapoi</button>{profileLoading?<p>Se încarcă...</p>:publicProfile?<div className="my-profile public-profile-card">{imageOf(publicProfile)?<img src={imageOf(publicProfile)} alt=""/>:<div className="placeholder-avatar">{initials(publicProfile.display_name)}</div>}<h1>{publicProfile.display_name} <FounderBadge person={publicProfile}/><CofounderBadge person={publicProfile}/><SupporterBadge person={publicProfile}/><StaffBadge person={publicProfile}/></h1><p className="profile-instagram-meta"><InstagramHandle username={publicProfile.username}/><span>· {publicProfile.city}</span></p><div className="public-profile-stats"><div><strong>{publicProfile.known_count||0}</strong><span>Cunoscut</span></div><div><strong>{publicProfile.unknown_count||0}</strong><span>Necunoscut</span></div></div><LeaderboardPosition person={publicProfile} className="profile-position"/><RankProgress person={publicProfile}/><button className="primary-button" onClick={()=>openProfileSurvey(publicProfile)}><Check size={16}/> Votează sondajul</button><button className="outline-button" onClick={()=>copyProfileLink(publicProfile)}><Copy/> Copiază linkul</button></div>:<div className="empty-state">Profilul nu a fost găsit.</div>}</section>
       :page==='admin'?<section className="content-page admin-page">
         <div className="eyebrow"><Shield size={15}/> PANOU ADMINISTRATOR</div><h1>Admin <span>Panel.</span></h1>
         <div className="admin-tabs">{adminSections.map(([k,v])=><button className={adminTab===k?'active':''} onClick={()=>setAdminTab(k)}>{v}</button>)}</div>
