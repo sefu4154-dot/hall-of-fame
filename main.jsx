@@ -5,7 +5,7 @@ import cityData from './cities-ro.json';
 import {
   Crown, Compass, Trophy, Search, UserRound, LogIn, LogOut, MapPin,
   Check, X, Menu, Sparkles, ShieldAlert, LoaderCircle, ChevronRight,
-  Share2, ArrowLeft, Copy, Shield, Users, Flag, RotateCcw, RefreshCw
+  Share2, ArrowLeft, Copy, Shield, Users, Flag, RotateCcw, RefreshCw, Instagram
 } from 'lucide-react';
 import './styles.css';
 
@@ -372,7 +372,7 @@ setAdmin(isOwner || isStaff);
       {pendingVerificationEmail ? <section className="content-page verification-page"><div className="eyebrow">VERIFICARE EMAIL</div><h1>Verifică <span>emailul.</span></h1><p>Am trimis un link de confirmare la <strong>{pendingVerificationEmail}</strong>. Verifică inboxul și folderul Spam/Junk, apoi deschide linkul din mesaj pentru a continua.</p><button className="primary-button" onClick={()=>{window.localStorage.removeItem("hof_pending_verification_email");setPendingVerificationEmail("");setAuthMode("login");setAuthOpen(true);}}>Înapoi la conectare</button></section> : needsProfile?<section className="profile-setup"><div className="eyebrow">BINE AI VENIT ÎN COMUNITATE</div><h1>Construiește-ți <span>profilul.</span></h1><p>Completează toate câmpurile pentru a apărea în Hall of Fame.</p>
         <form className="edit-form" onSubmit={saveProfile}>
           <label>Nume afișat<input name="display_name" required minLength="2" defaultValue={profile?.display_name||''}/></label>
-          <label>Username<input name="username" required pattern="[a-zA-Z0-9._]{3,24}" defaultValue={profile?.username||''}/></label>
+          <label>Username Instagram<input name="username" required pattern="[a-zA-Z0-9._]{3,24}" placeholder="username-ul tău, fără @" defaultValue={profile?.username||''}/></label>
           <label>Oraș<select name="city" required defaultValue={profile?.city||''}>
             <option value="">Alege orașul...</option>
             {profile?.city && !cityData.cities.includes(profile.city) && <option value={profile.city}>{profile.city} (oraș salvat)</option>}
@@ -386,7 +386,7 @@ setAdmin(isOwner || isStaff);
       : page==='discover'?<>
         <section className="hero"><div className="eyebrow"><span className="live-dot"/> DESCOPERĂ OAMENI NOI</div><h1>Cine este <span>cunoscut?</span></h1><p>Descoperă persoane din toată lumea. Tu decizi cine merită un loc în Hall of Fame.</p></section>
         <section className="discover-layout"><div className="person-stage">
-          {current?<article className="person-card"><div className="card-image">{imageOf(current)?<img src={imageOf(current)} alt=""/>:<div className="placeholder-avatar">{initials(current.display_name)}</div>}<div className="image-vignette"/><div className="person-info"><div className="person-city"><MapPin size={14}/>{current.city}</div><h2 className="person-name-line">{current.display_name} <RankBadge person={current}/><FounderBadge person={current}/><StaffBadge person={current}/></h2><p>@{current.username}</p><button className="text-link" onClick={()=>openPublicProfile(current.username)}>Vezi profilul</button></div></div>
+          {current?<article className="person-card"><div className="card-image">{imageOf(current)?<img src={imageOf(current)} alt=""/>:<div className="placeholder-avatar">{initials(current.display_name)}</div>}<div className="image-vignette"/><div className="person-info"><div className="person-city"><MapPin size={14}/>{current.city}</div><h2 className="person-name-line">{current.display_name} <RankBadge person={current}/><FounderBadge person={current}/><StaffBadge person={current}/></h2><p className="instagram-handle"><span className="instagram-icon"><Instagram size={11}/></span>@{current.username}</p><button className="text-link" onClick={()=>openPublicProfile(current.username)}>Vezi profilul</button></div></div>
             <div className="vote-panel"><div className="vote-question">ÎL CUNOȘTI PE ACEST OM?</div>{session&&votedProfileIds.includes(current.id)?<div className="already-voted">Ai votat deja la acest sondaj.</div>:<div className="vote-buttons"><button className="vote-known" disabled={busy} onClick={()=>vote('known')}><Check/> CUNOSCUT</button><button className="vote-unknown" disabled={busy} onClick={()=>vote('unknown')}><X/> NECUNOSCUT</button></div>}<div className="vote-stats"><span><b>{current.known_count||0}</b> cunoscut</span><span><b>{current.unknown_count||0}</b> necunoscut</span></div><button className="report-button" disabled={busy} onClick={reportCurrentSurvey}><Flag size={14}/> Raportează sondajul</button></div>
           </article>:people.length?<div className="empty-state">Nu sunt persoane disponibile la votare momentan.</div>:<div className="empty-state">Nu există încă profiluri. Fii primul care se înscrie!</div>}
           <button className="skip-button" onClick={()=>{if(forcedSurveyProfile){setForcedSurveyProfile(null);setIndex(0);}else setIndex((index+1)%Math.max(votingPeople.length,1));}}><Sparkles size={16}/> Următoarea persoană</button>
