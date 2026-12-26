@@ -17,6 +17,7 @@ as $$
       ) as leaderboard_position
     from public.profiles as p
     where p.profile_complete is true
+      and (p.discover_hidden_until is null or p.discover_hidden_until <= now())
   )
   select ranked.id, ranked.leaderboard_position
   from ordered_profiles as ranked
@@ -33,6 +34,7 @@ as $$
   select p.*
   from public.profiles as p
   where p.profile_complete is true
+    and (p.discover_hidden_until is null or p.discover_hidden_until <= now())
   order by coalesce(p.known_count, 0) desc, p.created_at asc, p.id asc
   limit 10;
 $$;

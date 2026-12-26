@@ -109,7 +109,7 @@ function App() {
     if (!supabase) return;
     const { data, error } = await supabase.rpc('get_leaderboard_top10');
     if (!error && data) setLeaderboardProfiles(await withLeaderboardPositions(await withProfileControls(data)));
-    else if (error) setLeaderboardProfiles([...people].sort((a,b)=>(b.known_count||0)-(a.known_count||0)).slice(0,10));
+    else if (error) setLeaderboardProfiles(people.filter(person=>!person.discover_hidden_until || new Date(person.discover_hidden_until).getTime()<=Date.now()).sort((a,b)=>(b.known_count||0)-(a.known_count||0)).slice(0,10));
   };
   const loadAdmin = async () => {
     if (!supabase) return;
