@@ -53,3 +53,4 @@ footer { justify-content: space-between; }
 .staff-badge{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;padding:4px 8px;border-radius:999px;font:800 9px 'DM Sans',sans-serif;letter-spacing:.7px;line-height:1;border:1px solid #ff9a42;color:#ff9a42;background:#ff9a4214;white-space:nowrap}.staff-dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:currentColor;box-shadow:0 0 8px currentColor}.rank-name-line .staff-badge{font-size:8px;padding:3px 6px}
 
 .report-button{display:flex;align-items:center;justify-content:center;gap:7px;margin:12px auto 0;padding:7px 10px;background:transparent;border:0;color:#9b96a8;font-size:10px}.report-button:hover{color:#d6d2e0}.report-button:disabled{opacity:.55;cursor:wait}
+.already-voted{padding:10px;text-align:center;border:1px solid #ffffff16;border-radius:9px;color:#c5bfd0;font-size:11px}

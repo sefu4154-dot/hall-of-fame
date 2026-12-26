@@ -45,8 +45,8 @@ begin
     raise exception 'Ai raportat deja acest sondaj.';
   end if;
 
-  insert into public.reports(reporter_id, target_profile, reason)
-  values (auth.uid(), p_target_profile, clean_reason);
+  insert into public.reports(reporter_id, reported_profile, target_profile, reason)
+  values (auth.uid(), p_target_profile, p_target_profile, clean_reason);
 end;
 $$;
 
