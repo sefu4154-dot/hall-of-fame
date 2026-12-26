@@ -27,7 +27,7 @@ footer { justify-content: space-between; }
 .admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:25px 0}
 .admin-tabs button,.admin-actions button,.admin-actions select{border:1px solid #ffffff20;background:#1a1825;color:#e8e2f5;border-radius:9px;padding:10px 13px;font-size:11px}
 .admin-tabs button.active{background:#a78bfa;color:#100c19;font-weight:800}
-.admin-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:25px 0}
+.admin-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:25px 0}
 .admin-stats>div{display:grid;gap:8px;padding:18px;background:#151420;border:1px solid #ffffff18;border-radius:13px}
 .admin-stats svg{color:#b79aff}.admin-stats b{font:700 25px 'Space Grotesk'}.admin-stats span,.admin-user small,.admin-report small{font-size:10px;color:#9693a5}
 .admin-list{display:grid;gap:12px;margin:20px 0}
