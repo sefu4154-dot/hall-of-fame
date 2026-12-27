@@ -76,3 +76,169 @@ footer { justify-content: space-between; }
 .my-profile>.primary-button,.my-profile>.outline-button{display:inline-flex;align-items:center;justify-content:center;width:160px;height:46px;margin:5px;padding:0 10px;line-height:1;font-size:12px;font-weight:700;white-space:nowrap;vertical-align:middle}
 .forgot-staff-card{display:grid;justify-items:center;gap:10px;margin:20px 0 8px;padding:22px 18px;border:1px solid #a78bfa55;border-radius:14px;background:linear-gradient(145deg,#211a31,#15131d);text-align:center}.forgot-staff-icon{display:grid;place-items:center;width:48px;height:48px;margin-bottom:3px;border:1px solid #a78bfa55;border-radius:50%;background:#a78bfa1c;color:#cbb6ff}.forgot-staff-card strong{color:#f5f1fc;font:700 15px 'Space Grotesk'}.forgot-staff-card span{max-width:260px;color:#b9b3c5;font-size:12px;line-height:1.55}
 .share-modal{position:relative;width:min(100%,390px);padding:30px 26px 26px;border:1px solid #ffffff20;border-radius:19px;background:#151420;text-align:center;box-shadow:0 30px 100px #0009}.share-modal-icon{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 13px;border:1px solid #a78bfa55;border-radius:50%;background:#a78bfa1c;color:#cbb6ff}.share-modal h2{margin:0;color:#f5f1fc;font:700 22px 'Space Grotesk'}.share-modal>p{margin:8px 0 16px;color:#a6a0b3;font-size:12px}.profile-qr-image{display:grid;place-items:center;width:220px;height:220px;margin:0 auto 18px;padding:12px;border-radius:14px;background:#fff}.profile-qr-image img{display:block;width:100%;height:100%;object-fit:contain}.share-modal-actions{display:grid;gap:9px}.share-modal-actions button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0}.share-modal-actions .outline-button{min-height:43px}
+
+
+/* WINTER REDESIGN — preview branch only */
+:root{
+  color-scheme:dark;
+  --winter-ice:#dff5ff;
+  --winter-blue:#8fd7f2;
+  --winter-cyan:#b8ecff;
+  --winter-muted:#9aafbd;
+  --winter-panel:#101b27;
+  --winter-line:#a9dfff20;
+}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(ellipse at 50% -18%,#244b65 0%,#101d2b 38%,#080e17 78%),
+    #080e17;
+  color:#edf8ff;
+}
+body:before{
+  content:"";
+  position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.34;
+  background-image:
+    radial-gradient(2px 2px at 12% 18%,#e9faff 98%,transparent),
+    radial-gradient(1.5px 1.5px at 77% 12%,#d7f4ff 98%,transparent),
+    radial-gradient(2px 2px at 89% 39%,#fff 98%,transparent),
+    radial-gradient(1.5px 1.5px at 28% 67%,#d7f4ff 98%,transparent),
+    radial-gradient(2px 2px at 63% 82%,#fff 98%,transparent),
+    radial-gradient(1px 1px at 46% 31%,#d7f4ff 98%,transparent);
+  background-size:340px 340px;
+}
+.app-shell{position:relative;z-index:1}
+.topbar{
+  height:88px;border-bottom:1px solid #b9eaff20;
+  background:linear-gradient(180deg,#0d1b29d9,#0d1b291c);
+  backdrop-filter:blur(14px);
+}
+.brand-logo{filter:drop-shadow(0 0 15px #8bdcff40)}
+.desktop-nav{margin-left:34px;gap:5px}
+.desktop-nav button{
+  border-radius:11px;padding:11px 14px;color:#a6bac9;
+  transition:background .2s,color .2s,transform .2s;
+}
+.desktop-nav button.active,.desktop-nav button:hover{
+  color:#f0fbff;background:#b9eaff12;
+}
+.desktop-nav button.active:after{background:var(--winter-blue);width:32px;transform:translateY(25px)}
+.search-trigger,.login-button,.avatar-button{
+  border-color:#a9dfff35;background:#102234;color:#eaf8ff;
+}
+.login-button,.primary-button{
+  background:linear-gradient(135deg,#d9f5ff,#83cde9);
+  color:#082033;box-shadow:0 8px 26px #64bde52a;
+}
+.login-button:hover,.primary-button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.instagram-channel-link{
+  border-color:#8fd7f255;background:#10293a;color:#d9f5ff;
+}
+.instagram-channel-link svg{color:#a7e6ff}
+.hero{padding:82px 0 46px;position:relative}
+.hero:after{
+  content:"❄";position:absolute;right:13%;top:48px;
+  color:#b8eaff26;font-size:70px;pointer-events:none;
+}
+.eyebrow{color:#9edcf5}
+.live-dot{background:#a6e8ff;box-shadow:0 0 14px #9de2ff}
+.hero h1,.content-page h1,.profile-setup h1{
+  text-shadow:0 8px 40px #4ba9d51c;
+}
+.hero h1 span,.content-page h1 span,.profile-setup h1 span{color:#a9e4fb}
+.hero p,.content-page>p,.profile-setup>p{color:#a5b8c7}
+.person-card,.leaderboard,.my-profile,.battle-results,.battle-season-results,
+.battle-login,.battle-closed,.side-panel,.admin-user,.admin-report,.admin-stats>div{
+  background:linear-gradient(145deg,#142536f2,#0e1925f5);
+  border:1px solid #a9dfff25;
+  box-shadow:0 20px 65px #0005;
+}
+.person-card{border-radius:24px;overflow:hidden}
+.card-image{background:#132638}
+.card-image>img{filter:saturate(.88) contrast(1.02)}
+.image-vignette{background:linear-gradient(transparent,#07121df2)}
+.person-info h2{color:#f3fbff}
+.person-city{color:#c1eaff}
+.vote-panel{background:linear-gradient(180deg,#112131,#0d1824)}
+.vote-question{color:#9db6c7}
+.vote-known{background:linear-gradient(135deg,#d8f4ff,#82cde9);color:#082033}
+.vote-unknown{background:#1b2b3b;color:#d6e8f2;border-color:#a9dfff25!important}
+.vote-stats,.rank-name span,.hero p{color:#9eb3c3}
+.skip-button{border-color:#8fd7f277;background:#8fd7f20d;color:#d7f4ff}
+.skip-button:hover{background:#8fd7f21c}
+.content-page{margin-top:76px}
+.content-page h1{color:#f1faff}
+.leaderboard{border-radius:19px}
+.leader-row,.rank-row{border-bottom-color:#b9eaff14}
+.leader-place,.rank-row>strong,.leader-row>strong{color:#a8e3fb}
+.rank-name b{color:#f1f8fc}
+.big-search,.edit-form input,.edit-form select,.auth-modal input{
+  background:#102131;border-color:#a9dfff2e;color:#f1faff;
+}
+.big-search{border-radius:14px}
+.big-search svg{color:#a5e5ff}
+.big-search input::placeholder{color:#7992a4}
+.outline-button,.search-trigger{
+  border-color:#9bdcf43b;color:#d9f2ff;background:#102131;
+}
+.outline-button:hover,.search-trigger:hover{background:#19344a;border-color:#a8e6ff80}
+.admin-fab{background:linear-gradient(135deg,#d8f4ff,#82cde9);color:#082033;border-color:#c3efff}
+.admin-tabs button,.admin-actions button,.admin-actions select{
+  background:#13283a;border-color:#9bdcf42d;color:#e1f4ff;
+}
+.admin-tabs button.active{background:#c9efff;color:#082033}
+.admin-stats svg,.gold-icon{color:#a8e4fb}
+.admin-stat-battle,.battle-admin-panel,.rank-progress{
+  background:linear-gradient(145deg,#14283a,#0e1b29);
+  border-color:#9bdcf43b;
+}
+.battle-option,.battle-season-results,.battle-results,.battle-login{
+  background:linear-gradient(145deg,#142638,#0d1925);
+  border-color:#a9dfff2c;
+}
+.battle-option:not(:disabled):hover{background:#1b3448;border-color:#a5e5ff}
+.battle-avatar,.battle-season-avatar,.placeholder-avatar,.rank-avatar{
+  background:linear-gradient(135deg,#315a75,#172b3d);color:#d8f5ff;
+}
+.battle-versus,.battle-score-row strong,.battle-season-place,
+.battle-season-side>strong,.battle-season-total{color:#a9e5ff}
+.battle-vote-label{background:#8fd7f21a;color:#d7f4ff}
+.battle-score-track>div,.rank-progress-track>div{
+  background:linear-gradient(90deg,#69b9df,#d5f4ff);
+}
+.battle-cycle-banner{
+  border-color:#9bdcf455;
+  background:linear-gradient(110deg,#83cde91c,#102131);
+  color:#dff6ff;
+}
+.battle-cycle-banner>span{color:#fff}
+.rank-progress{background:#0e1d2a}
+.rank-progress .rank-badge{filter:saturate(.85)}
+footer{border-top-color:#a9dfff20;color:#8098a9}
+.footer-brand{color:#d8f3ff}
+.toast{background:#17344a;border-color:#8fd7f277;color:#effaff}
+.modal-backdrop{background:#030b13df}
+.auth-modal,.share-modal{
+  background:linear-gradient(145deg,#183047,#0e1b29);
+  border-color:#a9dfff35;
+}
+.auth-modal>p,.share-modal>p{color:#a7bdcc}
+.switch-auth,.forgot-password{color:#a9e4fb}
+.mobile-nav{background:#102131;border-color:#a9dfff35;box-shadow:0 15px 40px #0008}
+.mobile-nav button{color:#e5f6ff}
+.setup-banner{background:#8fd7f212;border-color:#8fd7f244;color:#d5f3ff}
+.empty-state{border-color:#9bdcf43a;color:#b5cbd9;background:#10213155}
+.rank-progress-track{background:#ffffff18}
+@media(max-width:800px){
+  .topbar{height:76px}
+  .hero{padding:64px 0 34px}
+  .hero:after{right:4%;top:35px;font-size:48px}
+}
+@media(max-width:430px){
+  .brand-logo{width:48px;height:48px}
+  .instagram-channel-link{background:#10293a}
+}
+@media(prefers-reduced-motion:no-preference){
+  .person-card,.leaderboard,.battle-option{animation:winter-rise .55s ease both}
+  @keyframes winter-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+}
