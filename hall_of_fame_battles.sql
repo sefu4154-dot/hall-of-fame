@@ -30,16 +30,40 @@ create table if not exists public.battle_settings (
   cycle_started_at timestamptz not null default now(),
   cycle_ends_at timestamptz not null default (now() + interval '7 days'),
   phase text not null default 'voting' check (phase in ('voting', 'results')),
-  results_until timestamptz
+  results_until timestamptz,
+  matching_version integer not null default 0
 );
 alter table public.battle_settings add column if not exists cycle_id bigint not null default 1;
 alter table public.battle_settings add column if not exists cycle_started_at timestamptz not null default now();
 alter table public.battle_settings add column if not exists cycle_ends_at timestamptz not null default (now() + interval '7 days');
 alter table public.battle_settings add column if not exists phase text not null default 'voting';
 alter table public.battle_settings add column if not exists results_until timestamptz;
+alter table public.battle_settings add column if not exists matching_version integer not null default 0;
 alter table public.battle_settings enable row level security;
 revoke all on public.battle_settings from public, anon, authenticated;
 insert into public.battle_settings(singleton) values (true) on conflict (singleton) do nothing;
+
+create table if not exists public.battle_matchups (
+  cycle_id bigint not null,
+  profile_a uuid not null references public.profiles(id) on delete cascade,
+  profile_b uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (cycle_id, profile_a, profile_b),
+  constraint battle_matchups_distinct_profiles check (profile_a < profile_b)
+);
+alter table public.battle_matchups enable row level security;
+revoke all on public.battle_matchups from public, anon, authenticated;
+create index if not exists battle_matchups_cycle_idx on public.battle_matchups(cycle_id);
+
+-- Start one clean fixed-matchup cycle when this version is first installed.
+update public.battle_settings
+set cycle_id = cycle_id + 1,
+    cycle_started_at = now(),
+    cycle_ends_at = now() + interval '7 days',
+    phase = 'voting',
+    results_until = null,
+    matching_version = 1
+where singleton is true and matching_version = 0;
 
 create table if not exists public.battle_cycle_results (
   cycle_id bigint not null,
@@ -54,6 +78,46 @@ alter table public.battle_cycle_results enable row level security;
 revoke all on public.battle_cycle_results from public, anon, authenticated;
 create index if not exists battle_cycle_results_leaderboard_idx
   on public.battle_cycle_results(cycle_id, (votes_a + votes_b) desc);
+
+create or replace function public.ensure_battle_matchups()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  current_cycle_id bigint;
+  current_phase text;
+  next_profile_id uuid;
+  pending_profile_id uuid;
+begin
+  select settings.cycle_id, settings.phase
+  into current_cycle_id, current_phase
+  from public.battle_settings as settings
+  where settings.singleton is true
+  for update;
+  if current_phase <> 'voting' then return; end if;
+  if exists (select 1 from public.battle_matchups as matchup where matchup.cycle_id = current_cycle_id) then return; end if;
+
+  for next_profile_id in
+    select p.id
+    from public.profiles as p
+    where p.profile_complete is true
+      and (p.discover_hidden_until is null or p.discover_hidden_until <= now())
+      and not exists (select 1 from public.user_bans as ub where ub.user_id = p.id)
+    order by coalesce(p.known_count, 0), p.id
+  loop
+    if pending_profile_id is null then
+      pending_profile_id := next_profile_id;
+    else
+      insert into public.battle_matchups(cycle_id, profile_a, profile_b)
+      values (current_cycle_id, least(pending_profile_id, next_profile_id), greatest(pending_profile_id, next_profile_id));
+      pending_profile_id := null;
+    end if;
+  end loop;
+end;
+$$;
+revoke all on function public.ensure_battle_matchups() from public, anon, authenticated;
 
 drop function if exists public.get_battle_status();
 create function public.get_battle_status()
@@ -120,16 +184,20 @@ begin
     end if;
   end loop;
 
+  if current_settings.phase = 'voting' then
+    perform public.ensure_battle_matchups();
+    select * into current_settings from public.battle_settings as settings where settings.singleton is true;
+  end if;
+
   return query
   select
     coalesce(current_settings.closed_until > now(), false),
     current_settings.closed_until,
     coalesce(current_settings.closed_message, ''),
     (select count(*)::bigint from (
-      select bv.profile_a, bv.profile_b
-      from public.battle_votes as bv
-      where bv.cycle_id = current_settings.cycle_id
-      group by bv.profile_a, bv.profile_b
+      select matchup.profile_a, matchup.profile_b
+      from public.battle_matchups as matchup
+      where matchup.cycle_id = current_settings.cycle_id
     ) as active_pairs),
     current_settings.phase,
     case when current_settings.phase = 'results' then current_settings.results_until else current_settings.cycle_ends_at end,
@@ -218,61 +286,46 @@ $$;
 
 create or replace function public.get_next_battle()
 returns table (profile_one uuid, profile_two uuid)
-language sql
+language plpgsql
 volatile
 security definer
 set search_path = ''
 as $$
-  with eligible_profiles as (
-    select p.id, coalesce(p.known_count, 0) as known_count, settings.cycle_id
-    from public.profiles as p
-    cross join public.battle_settings as settings
-    where auth.uid() is not null
-      and settings.singleton is true
-      and settings.phase = 'voting'
-      and settings.cycle_ends_at > now()
-      and p.profile_complete is true
-      and p.id <> auth.uid()
-      and (p.discover_hidden_until is null or p.discover_hidden_until <= now())
-      and not exists (select 1 from public.user_bans as ub where ub.user_id = p.id)
-      and (settings.closed_until is null or settings.closed_until <= now())
-  ), chosen_profile as (
-    select a.id, a.known_count, a.cycle_id
-    from eligible_profiles as a
-    where exists (
-      select 1
-      from eligible_profiles as b
-      where b.id <> a.id
-        and not exists (
-          select 1
-          from public.battle_votes as bv
-          where bv.voter_id = auth.uid()
-            and bv.cycle_id = a.cycle_id
-            and bv.profile_a = least(a.id, b.id)
-            and bv.profile_b = greatest(a.id, b.id)
-        )
+declare
+  current_cycle_id bigint;
+begin
+  if auth.uid() is null then return; end if;
+  perform public.get_battle_status();
+  perform public.ensure_battle_matchups();
+  select settings.cycle_id into current_cycle_id
+  from public.battle_settings as settings
+  where settings.singleton is true
+    and settings.phase = 'voting'
+    and settings.cycle_ends_at > now()
+    and (settings.closed_until is null or settings.closed_until <= now());
+
+  if current_cycle_id is null then return; end if;
+  return query
+  select matchup.profile_a, matchup.profile_b
+  from public.battle_matchups as matchup
+  join public.profiles as first_profile on first_profile.id = matchup.profile_a
+  join public.profiles as second_profile on second_profile.id = matchup.profile_b
+  where matchup.cycle_id = current_cycle_id
+    and auth.uid() <> matchup.profile_a and auth.uid() <> matchup.profile_b
+    and first_profile.profile_complete is true and second_profile.profile_complete is true
+    and (first_profile.discover_hidden_until is null or first_profile.discover_hidden_until <= now())
+    and (second_profile.discover_hidden_until is null or second_profile.discover_hidden_until <= now())
+    and not exists (select 1 from public.user_bans as ub where ub.user_id in (matchup.profile_a, matchup.profile_b))
+    and not exists (
+      select 1 from public.battle_votes as bv
+      where bv.voter_id = auth.uid()
+        and bv.cycle_id = current_cycle_id
+        and bv.profile_a = matchup.profile_a
+        and bv.profile_b = matchup.profile_b
     )
-    order by random()
-    limit 1
-  ), opponent_profile as (
-    select b.id
-    from eligible_profiles as b
-    cross join chosen_profile as a
-    where b.id <> a.id
-      and not exists (
-        select 1
-        from public.battle_votes as bv
-        where bv.voter_id = auth.uid()
-          and bv.cycle_id = a.cycle_id
-          and bv.profile_a = least(a.id, b.id)
-          and bv.profile_b = greatest(a.id, b.id)
-      )
-    order by abs(a.known_count - b.known_count), random()
-    limit 1
-  )
-  select a.id, b.id
-  from chosen_profile as a
-  cross join opponent_profile as b;
+  order by random()
+  limit 1;
+end;
 $$;
 
 create or replace function public.get_battle_pair(p_profile_one uuid, p_profile_two uuid)
@@ -284,6 +337,10 @@ set search_path = ''
 as $$
   select first_profile.id, second_profile.id
   from public.battle_settings as settings
+  join public.battle_matchups as matchup
+    on matchup.cycle_id = settings.cycle_id
+   and matchup.profile_a = least(p_profile_one, p_profile_two)
+   and matchup.profile_b = greatest(p_profile_one, p_profile_two)
   join public.profiles as first_profile on first_profile.id = p_profile_one
   join public.profiles as second_profile on second_profile.id = p_profile_two
   where auth.uid() is not null
@@ -291,7 +348,6 @@ as $$
     and settings.singleton is true and settings.phase = 'voting' and settings.cycle_ends_at > now()
     and (settings.closed_until is null or settings.closed_until <= now())
     and first_profile.profile_complete is true and second_profile.profile_complete is true
-    and first_profile.id <> auth.uid() and second_profile.id <> auth.uid()
     and (first_profile.discover_hidden_until is null or first_profile.discover_hidden_until <= now())
     and (second_profile.discover_hidden_until is null or second_profile.discover_hidden_until <= now())
     and not exists (select 1 from public.user_bans as ub where ub.user_id in (first_profile.id, second_profile.id));
@@ -299,41 +355,38 @@ $$;
 
 create or replace function public.get_battle_for_profile(p_profile_id uuid)
 returns table (profile_one uuid, profile_two uuid)
-language sql
+language plpgsql
 volatile
 security definer
 set search_path = ''
 as $$
-  with eligible as (
-    select p.id, coalesce(p.known_count, 0) as known_count, settings.cycle_id
-    from public.profiles as p
-    cross join public.battle_settings as settings
-    where auth.uid() is not null
-      and exists (select 1 from public.profiles as voter where voter.id = auth.uid() and voter.profile_complete is true)
-      and settings.singleton is true and settings.phase = 'voting' and settings.cycle_ends_at > now()
-      and (settings.closed_until is null or settings.closed_until <= now())
-      and p.profile_complete is true and p.id <> auth.uid()
-      and (p.discover_hidden_until is null or p.discover_hidden_until <= now())
-      and not exists (select 1 from public.user_bans as ub where ub.user_id = p.id)
-  ), target as (
-    select p.id, p.known_count, p.cycle_id
-    from eligible as p
-    where p.id = p_profile_id
-  ), opponent as (
-    select p.id
-    from eligible as p cross join target as t
-    where p.id <> t.id
-      and not exists (
-        select 1 from public.battle_votes as bv
-        where bv.voter_id = auth.uid()
-          and bv.cycle_id = t.cycle_id
-          and bv.profile_a = least(t.id, p.id)
-          and bv.profile_b = greatest(t.id, p.id)
-      )
-    order by abs(t.known_count - p.known_count), random()
-    limit 1
-  )
-  select target.id, opponent.id from target cross join opponent;
+begin
+  if auth.uid() is null then return; end if;
+  perform public.get_battle_status();
+  perform public.ensure_battle_matchups();
+  return query
+  select matchup.profile_a, matchup.profile_b
+  from public.battle_matchups as matchup
+  join public.battle_settings as settings on settings.cycle_id = matchup.cycle_id
+  where settings.singleton is true
+    and settings.phase = 'voting'
+    and settings.cycle_ends_at > now()
+    and (settings.closed_until is null or settings.closed_until <= now())
+    and p_profile_id in (matchup.profile_a, matchup.profile_b)
+    and exists (select 1 from public.profiles as voter where voter.id = auth.uid() and voter.profile_complete is true)
+    and not exists (
+      select 1 from public.battle_votes as bv
+      where bv.voter_id = auth.uid() and bv.cycle_id = settings.cycle_id
+        and bv.profile_a = matchup.profile_a and bv.profile_b = matchup.profile_b
+    )
+    and not exists (select 1 from public.user_bans as ub where ub.user_id in (matchup.profile_a, matchup.profile_b))
+    and not exists (
+      select 1 from public.profiles as p
+      where p.id in (matchup.profile_a, matchup.profile_b)
+        and (p.profile_complete is not true or (p.discover_hidden_until is not null and p.discover_hidden_until > now()))
+    )
+  limit 1;
+end;
 $$;
 
 create or replace function public.cast_battle_vote(
@@ -401,6 +454,14 @@ begin
       and not exists (select 1 from public.user_bans as ub where ub.user_id = p.id)
   ) then
     raise exception 'Unul dintre sondaje nu este disponibil.';
+  end if;
+  if not exists (
+    select 1 from public.battle_matchups as matchup
+    where matchup.cycle_id = current_cycle_id
+      and matchup.profile_a = least(p_profile_one, p_profile_two)
+      and matchup.profile_b = greatest(p_profile_one, p_profile_two)
+  ) then
+    raise exception 'Această pereche nu face parte din confruntările săptămânii.';
   end if;
 
   insert into public.battle_votes(voter_id, profile_a, profile_b, selected_profile, cycle_id)
