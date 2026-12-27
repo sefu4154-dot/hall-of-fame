@@ -112,6 +112,7 @@ function App() {
   const [manualVoteInputs,setManualVoteInputs] = useState({});
   const [reports,setReports] = useState([]);
   const [banIds,setBanIds] = useState([]);
+  const [banEmails,setBanEmails] = useState({});
   const [uniqueVisitorCount,setUniqueVisitorCount] = useState(null);
   const [profileLoading,setProfileLoading] = useState(false);
   const [clockNow,setClockNow] = useState(Date.now());
@@ -183,7 +184,8 @@ function App() {
       resetQueueSignature.current=signature;
       const resetIds=new Set(resetProfiles.map(person=>person.id));
       const randomized=shuffleProfiles(data.filter(person=>!resetIds.has(person.id)));
-      setPeople(await withLeaderboardPositions(await withProfileControls([...resetProfiles,...randomized])));
+      const enriched = await withLeaderboardPositions(await withProfileControls([...resetProfiles,...randomized]));
+      setPeople(enriched.filter(person => !person.is_banned));
     }
   };
   useEffect(()=>{
@@ -206,7 +208,8 @@ function App() {
         const unique=new Map();
         results.flatMap(result=>result.data||[]).forEach(person=>unique.set(person.id,person));
         const found=[...unique.values()].sort((a,b)=>a.display_name.localeCompare(b.display_name));
-        setSearchResults(await withLeaderboardPositions(await withProfileControls(found)));
+        const enriched = await withLeaderboardPositions(await withProfileControls(found));
+        setSearchResults(enriched.filter(person => !person.is_banned));
       }
       if (live) setSearchLoading(false);
     },250);
@@ -280,7 +283,7 @@ function App() {
     }
     const enriched = await withProfileControls(data);
     const byId = new Map(enriched.map(person=>[person.id,person]));
-    setBattlePair([byId.get(match.profile_one),byId.get(match.profile_two)].filter(Boolean));
+    setBattlePair([byId.get(match.profile_one),byId.get(match.profile_two)].filter(person=>person && !person.is_banned));
     if (battleRequestedPair || battleTargetProfileId) window.history.replaceState({page:'battles'},'', '/battles');
     setBattleRequestedPair(null);
     setBattleTargetProfileId(null);
@@ -289,7 +292,10 @@ function App() {
   const loadLeaderboard = async () => {
     if (!supabase) return;
     const { data, error } = await supabase.rpc('get_leaderboard_top10');
-    if (!error && data) setLeaderboardProfiles(await withLeaderboardPositions(await withProfileControls(data)));
+    if (!error && data) {
+      const enriched = await withLeaderboardPositions(await withProfileControls(data));
+      setLeaderboardProfiles(enriched.filter(person => !person.is_banned));
+    }
     else if (error) setLeaderboardProfiles(people.filter(person=>!person.discover_hidden_until || new Date(person.discover_hidden_until).getTime()<=Date.now()).sort((a,b)=>(b.known_count||0)-(a.known_count||0)).slice(0,10));
   };
   const loadAdmin = async () => {
@@ -305,6 +311,7 @@ function App() {
     setUniqueVisitorCount(v.error ? null : Number(v.data || 0));
     if (!battle.error && battle.data?.[0]) setBattleStatus(battle.data[0]);
     setAdminProfiles(await withProfileControls(p.data || [])); setReports(r.data || []); setBanIds((b.data || []).map(x=>x.user_id));
+    setBanEmails(Object.fromEntries((b.data || []).filter(x=>x.email).map(x=>[x.user_id,x.email])));
   };
 
   useEffect(()=>{
@@ -480,7 +487,9 @@ setAdmin(isOwner || isStaff);
     const {data,error} = await supabase.from('profiles').select('*').eq('username',clean).eq('profile_complete',true).maybeSingle();
     setProfileLoading(false);
     if(error || !data){notify('Profilul nu a fost găsit.');return;}
-    setPublicProfile((await withLeaderboardPositions(await withProfileControls([data])))[0]); setPage('public-profile');
+    const [enriched] = await withLeaderboardPositions(await withProfileControls([data]));
+    if (enriched?.is_banned) { notify('Acest profil nu este disponibil.'); return; }
+    setPublicProfile(enriched); setPage('public-profile');
     window.history.pushState({page:'public-profile'},'',`/profile/${encodeURIComponent(clean)}`);
     window.scrollTo(0,0);
   };
@@ -499,7 +508,7 @@ setAdmin(isOwner || isStaff);
     };
     route(); window.addEventListener('popstate',route); return ()=>window.removeEventListener('popstate',route);
   },[]);
-  const votingPeople = useMemo(()=>people.filter(person=>(!session?.user?.id || person.id!==session.user.id) && (!session || !votedProfileIds.includes(person.id)) && (!person.discover_hidden_until || new Date(person.discover_hidden_until).getTime()<=clockNow)),[people,clockNow,session?.user?.id,votedProfileIds]);
+  const votingPeople = useMemo(()=>people.filter(person=>!person.is_banned && (!session?.user?.id || person.id!==session.user.id) && (!session || !votedProfileIds.includes(person.id)) && (!person.discover_hidden_until || new Date(person.discover_hidden_until).getTime()<=clockNow)),[people,clockNow,session?.user?.id,votedProfileIds]);
   const current = forcedSurveyProfile || (voteHistoryLoaded && votingPeople.length ? votingPeople[index % votingPeople.length] : null);
   const needsProfile = session && (!profile?.profile_complete || editing);
   const imageOf = p => p?.avatar_url || p?.avatar;
@@ -591,7 +600,17 @@ setAdmin(isOwner || isStaff);
     // Keeping the same index selects the next unseen profile without reshuffling
     // the whole list or issuing another expensive discover_profiles request.
     setVotedProfileIds(ids => ids.includes(profileId) ? ids : [...ids, profileId]);
+    const countField = choice === 'known' ? 'known_count' : 'unknown_count';
+    const increment = person => person?.id === profileId
+      ? { ...person, [countField]: Number(person[countField] || 0) + 1 }
+      : person;
+    setPeople(rows => rows.map(increment));
+    setSearchResults(rows => rows.map(increment));
+    setAdminProfiles(rows => rows.map(increment));
+    setProfile(increment);
+    setPublicProfile(increment);
     setForcedSurveyProfile(null);
+    await loadLeaderboard();
     notify('Vot înregistrat!');
   }
   async function castBattleVote(person) {
@@ -699,6 +718,7 @@ setAdmin(isOwner || isStaff);
       notify('Ai votat deja acest sondaj!');
       return;
     }
+    if (person.is_banned) { notify('Acest sondaj nu este disponibil.'); return; }
     if (person.discover_hidden_until && new Date(person.discover_hidden_until).getTime() > Date.now()) {
       notify('Acest sondaj este ascuns momentan.');
       return;
@@ -870,7 +890,7 @@ setAdmin(isOwner || isStaff);
         <div className="eyebrow"><Shield size={15}/> PANOU ADMINISTRATOR</div><h1>Admin <span>Panel.</span></h1>
         <div className="admin-tabs">{adminSections.map(([k,v])=><button className={adminTab===k?'active':''} onClick={()=>setAdminTab(k)}>{v}</button>)}</div>
         {adminTab==='overview'?<><div className="admin-stats"><div><Users/><b>{adminProfiles.length}</b><span>Profiluri</span></div><div><Flag/><b>{reports.length}</b><span>Rapoarte</span></div><div><Trophy/><b>{adminProfiles.reduce((n,p)=>n+Number(p.known_count||0)+Number(p.unknown_count||0),0)}</b><span>Voturi</span></div><div><ShieldAlert/><b>{banIds.length}</b><span>Suspendări</span></div><div><Compass/><b>{uniqueVisitorCount===null?'—':uniqueVisitorCount}</b><span>Vizitatori unici</span></div></div>
-        <div className="admin-stat-battle"><Swords/><b>{battleStatus.active_confrontations||0}</b><span>Confruntări active</span></div>{owner&&<div className="battle-admin-panel"><div><div className="eyebrow"><Swords size={14}/> ADMINISTRARE BATTLES</div><h2>{battleStatus.is_closed?'Battles este închis':'Battles este deschis'}</h2><p>{battleStatus.is_closed?battleStatus.closed_message:'Alege durata și mesajul afișat cât timp confruntările sunt închise.'}</p>{battleStatus.is_closed&&battleStatus.closed_until&&<small>Redeschidere programată: {new Date(battleStatus.closed_until).ToLocaleString('ro-RO')}</small>}</div>{!battleStatus.is_closed&&<div className="battle-admin-form"><label>Închide pentru<select value={battleCloseHours} onChange={e=>setBattleCloseHours(e.target.value)}><option value="1">1 oră</option><option value="6">6 ore</option><option value="12">12 ore</option><option value="24">24 de ore</option><option value="72">3 zile</option><option value="168">7 zile</option></select></label><label>Mesaj pentru utilizatori<input value={battleCloseMessage} maxLength={500} onChange={e=>setBattleCloseMessage(e.target.value)} placeholder="Ex.: Battles revine în curând."/></label><button disabled={busy} onClick={closeBattles}>Închide temporar</button></div>}<div className="battle-admin-actions">{battleStatus.is_closed&&<button disabled={busy} onClick={reopenBattles}>Redeschide Battles</button>}<button className="danger-button" disabled={busy} onClick={resetBattleVotes}><RotateCcw size={14}/> Resetează voturile Battles</button></div></div>}</>:adminTab==='users'?<><div className="big-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Caută utilizator..."/></div><div className="admin-list">{adminProfiles.filter(p=>`${p.display_name} ${p.username} ${p.city}`.toLowerCase().includes(query.toLowerCase())).map(p=><article className="admin-user" key={p.id}><div className="admin-user-main">{imageOf(p)?<img src={imageOf(p)} alt="" loading="lazy" decoding="async"/>:<div className="rank-avatar">{initials(p.display_name)}</div>}<div><b>{p.display_name}</b><small>@{p.username} · {p.city}</small><RankBadge person={p}/><FounderBadge person={p}/><CofounderBadge person={p}/><SupporterBadge person={p}/><StaffBadge person={p}/></div></div><div className="admin-actions">{(owner||cofounder)&&<div className="admin-manual-votes"><label>Cunoscut<input type="number" min="0" step="1" placeholder="0" value={manualVoteInputs[p.id]?.known??''} onChange={e=>setManualVoteInputs(current=>({...current,[p.id]:{...(current[p.id]||{}),known:e.target.value}}))}/></label><label>Necunoscut<input type="number" min="0" step="1" placeholder="0" value={manualVoteInputs[p.id]?.unknown??''} onChange={e=>setManualVoteInputs(current=>({...current,[p.id]:{...(current[p.id]||{}),unknown:e.target.value}}))}/></label><button disabled={busy} onClick={()=>addManualVotes(p.id)}>Adaugă voturi</button></div>}{admin&&<button disabled={busy} onClick={()=>setSupporterStatus(p.id,!p.is_supporter)}>{p.is_supporter?'Retrage susținător':'Acordă susținător'}</button>}{p.discover_hidden_until&&new Date(p.discover_hidden_until).getTime()>clockNow?<button disabled={busy} onClick={()=>setDiscoverHidden(p.id,null)}>Arată la votare</button>:<select aria-label="Ascunde profilul din votare pentru" disabled={busy} defaultValue="" onChange={e=>setDiscoverHidden(p.id,Number(e.target.value))}><option value="">Ascunde din votare...</option><option value="1">1 oră</option><option value="24">24 de ore</option><option value="168">7 zile</option><option value="720">30 de zile</option></select>}{banIds.includes(p.id)?<button onClick={()=>adminCall('admin_remove_ban',{p_user_id:p.id},'Suspendare eliminată.')}>Deblochează</button>:<button className="danger-button" onClick={()=>{const reason=prompt('Motivul suspendării:');if(reason!==null)adminCall('admin_set_ban',{p_user_id:p.id,p_reason:reason},'Utilizator suspendat.');}}>Suspendă</button>}<button onClick={()=>{if(confirm(`Resetezi voturile pentru ${p.display_name}?`))adminCall('admin_reset_profile_votes',{p_user_id:p.id},'Voturile profilului au fost resetate.');}}><RotateCcw size={14}/> Reset voturi</button></div></article>)}</div>{owner&&<button className="outline-button" onClick={()=>{if(confirm('Resetezi voturile tuturor profilurilor? Această acțiune nu poate fi anulată.'))adminCall('reset_all_votes',{},'Toate voturile au fost resetate.')}}><RefreshCw size={15}/> Resetare globală voturi</button>}</>
+        <div className="admin-stat-battle"><Swords/><b>{battleStatus.active_confrontations||0}</b><span>Confruntări active</span></div>{owner&&<div className="battle-admin-panel"><div><div className="eyebrow"><Swords size={14}/> ADMINISTRARE BATTLES</div><h2>{battleStatus.is_closed?'Battles este închis':'Battles este deschis'}</h2><p>{battleStatus.is_closed?battleStatus.closed_message:'Alege durata și mesajul afișat cât timp confruntările sunt închise.'}</p>{battleStatus.is_closed&&battleStatus.closed_until&&<small>Redeschidere programată: {new Date(battleStatus.closed_until).ToLocaleString('ro-RO')}</small>}</div>{!battleStatus.is_closed&&<div className="battle-admin-form"><label>Închide pentru<select value={battleCloseHours} onChange={e=>setBattleCloseHours(e.target.value)}><option value="1">1 oră</option><option value="6">6 ore</option><option value="12">12 ore</option><option value="24">24 de ore</option><option value="72">3 zile</option><option value="168">7 zile</option></select></label><label>Mesaj pentru utilizatori<input value={battleCloseMessage} maxLength={500} onChange={e=>setBattleCloseMessage(e.target.value)} placeholder="Ex.: Battles revine în curând."/></label><button disabled={busy} onClick={closeBattles}>Închide temporar</button></div>}<div className="battle-admin-actions">{battleStatus.is_closed&&<button disabled={busy} onClick={reopenBattles}>Redeschide Battles</button>}<button className="danger-button" disabled={busy} onClick={resetBattleVotes}><RotateCcw size={14}/> Resetează voturile Battles</button></div></div>}</>:adminTab==='users'?<><div className="big-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Caută utilizator..."/></div><div className="admin-list">{adminProfiles.filter(p=>`${p.display_name} ${p.username} ${p.city}`.toLowerCase().includes(query.toLowerCase())).map(p=><article className="admin-user" key={p.id}><div className="admin-user-main">{imageOf(p)?<img src={imageOf(p)} alt="" loading="lazy" decoding="async"/>:<div className="rank-avatar">{initials(p.display_name)}</div>}<div><b>{p.display_name}</b>{owner&&banIds.includes(p.id)&&banEmails[p.id]&&<small className="suspended-email">{banEmails[p.id]}</small>}<small>@{p.username} · {p.city}</small><RankBadge person={p}/><FounderBadge person={p}/><CofounderBadge person={p}/><SupporterBadge person={p}/><StaffBadge person={p}/></div></div><div className="admin-actions">{(owner||cofounder)&&<div className="admin-manual-votes"><label>Cunoscut<input type="number" min="0" step="1" placeholder="0" value={manualVoteInputs[p.id]?.known??''} onChange={e=>setManualVoteInputs(current=>({...current,[p.id]:{...(current[p.id]||{}),known:e.target.value}}))}/></label><label>Necunoscut<input type="number" min="0" step="1" placeholder="0" value={manualVoteInputs[p.id]?.unknown??''} onChange={e=>setManualVoteInputs(current=>({...current,[p.id]:{...(current[p.id]||{}),unknown:e.target.value}}))}/></label><button disabled={busy} onClick={()=>addManualVotes(p.id)}>Adaugă voturi</button></div>}{admin&&<button disabled={busy} onClick={()=>setSupporterStatus(p.id,!p.is_supporter)}>{p.is_supporter?'Retrage susținător':'Acordă susținător'}</button>}{p.discover_hidden_until&&new Date(p.discover_hidden_until).getTime()>clockNow?<button disabled={busy} onClick={()=>setDiscoverHidden(p.id,null)}>Arată la votare</button>:<select aria-label="Ascunde profilul din votare pentru" disabled={busy} defaultValue="" onChange={e=>setDiscoverHidden(p.id,Number(e.target.value))}><option value="">Ascunde din votare...</option><option value="1">1 oră</option><option value="24">24 de ore</option><option value="168">7 zile</option><option value="720">30 de zile</option></select>}{banIds.includes(p.id)?<button onClick={()=>adminCall('admin_remove_ban',{p_user_id:p.id},'Suspendare eliminată.')}>Deblochează</button>:<button className="danger-button" onClick={()=>{const reason=prompt('Motivul suspendării:');if(reason!==null)adminCall('admin_set_ban',{p_user_id:p.id,p_reason:reason},'Utilizator suspendat.');}}>Suspendă</button>}<button onClick={()=>{if(confirm(`Resetezi voturile pentru ${p.display_name}?`))adminCall('admin_reset_profile_votes',{p_user_id:p.id},'Voturile profilului au fost resetate.');}}><RotateCcw size={14}/> Reset voturi</button></div></article>)}</div>{owner&&<button className="outline-button" onClick={()=>{if(confirm('Resetezi voturile tuturor profilurilor? Această acțiune nu poate fi anulată.'))adminCall('reset_all_votes',{},'Toate voturile au fost resetate.')}}><RefreshCw size={15}/> Resetare globală voturi</button>}</>
         :adminTab==='staff'&&canManageStaff?<><p>Poți acorda sau retrage gradul staff.</p><div className="big-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Caută persoană..."/></div><div className="admin-list">{adminProfiles.filter(p=>[p.display_name,p.username,p.city].some(value=>(value||'').toLowerCase().includes(query.toLowerCase()))).map(p=><article className="admin-user" key={p.id}><div className="admin-user-main">{imageOf(p)?<img src={imageOf(p)} alt="" loading="lazy" decoding="async"/>:<div className="rank-avatar">{initials(p.display_name)}</div>}<div><b>{p.display_name}</b><small>@{p.username} · {p.city}</small><FounderBadge person={p}/><CofounderBadge person={p}/><SupporterBadge person={p}/>{p.is_staff&&<StaffBadge person={p}/>}</div></div>{p.id===session?.user?.id?<span>Tu</span>:(p.is_founder||p.is_cofounder)?<span>Rol protejat</span>:<button disabled={busy} onClick={()=>setStaffStatus(p.id,!p.is_staff)}>{p.is_staff?'Elimină staff':'Oferă staff'}</button>}</article>)}</div></>
 :<div className="admin-list">{reports.map(r=>{const target=adminProfiles.find(p=>p.id===r.target_profile);const reporter=adminProfiles.find(p=>p.id===r.reporter_id);return <article className="admin-report" key={r.id}><b>Sesizare #{String(r.id).slice(0,8)}</b>{target&&<p>Persoană raportată: {target.display_name} (@{target.username}) <FounderBadge person={target}/><CofounderBadge person={target}/><SupporterBadge person={target}/><StaffBadge person={target}/></p>}{reporter&&<small>Raportat de: @{reporter.username} <FounderBadge person={reporter}/><CofounderBadge person={reporter}/><SupporterBadge person={reporter}/><StaffBadge person={reporter}/></small>}<p>{r.reason}</p><small>Status: {r.status}</small><div className="admin-actions">{target&&<button onClick={()=>openReportedSurvey(target.id)}>Vezi sondajul</button>}<button onClick={()=>adminCall('admin_resolve_report',{p_report_id:r.id,p_status:'reviewed'},'Raport marcat ca verificat.')}>Verificat</button><button onClick={()=>adminCall('admin_resolve_report',{p_report_id:r.id,p_status:'resolved'},'Raport rezolvat.')}>Rezolvat</button><button onClick={()=>{if(confirm('Ștergi definitiv acest raport?'))adminCall('admin_delete_report',{p_report_id:r.id},'Raportul a fost șters.');}}>Respinge</button></div></article>})}</div>}
         <button className="outline-button" onClick={loadAdmin}><RefreshCw size={15}/> Reîncarcă datele</button>
