@@ -429,6 +429,22 @@ setAdmin(isOwner || isStaff);
     if(page==='battles') loadNextBattle();
     else { setBattlePair(null); setBattleResults(null); }
   },[page,session?.user?.id]);
+  // Refresh battle status periodically. get_battle_status() also creates
+  // matchups for newly eligible profiles during the current voting cycle.
+  useEffect(()=>{
+    if (page !== 'battles' || !supabase) return;
+    let live = true;
+    const refreshBattleStatus = async () => {
+      const { data, error } = await supabase.rpc('get_battle_status');
+      if (!live || error || !data?.[0]) return;
+      setBattleStatus(data[0]);
+      if (!battlePair?.length && !battleLoading && session?.user?.id) {
+        await loadNextBattle();
+      }
+    };
+    const timer = window.setInterval(refreshBattleStatus, 15000);
+    return () => { live = false; window.clearInterval(timer); };
+  },[page,session?.user?.id,battlePair?.length,battleLoading]);
   useEffect(()=>{
     if (!supabase) return;
     try {
