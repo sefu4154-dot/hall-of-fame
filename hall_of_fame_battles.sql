@@ -275,6 +275,67 @@ as $$
   cross join opponent_profile as b;
 $$;
 
+create or replace function public.get_battle_pair(p_profile_one uuid, p_profile_two uuid)
+returns table (profile_one uuid, profile_two uuid)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select first_profile.id, second_profile.id
+  from public.battle_settings as settings
+  join public.profiles as first_profile on first_profile.id = p_profile_one
+  join public.profiles as second_profile on second_profile.id = p_profile_two
+  where auth.uid() is not null
+    and p_profile_one is not null and p_profile_two is not null and p_profile_one <> p_profile_two
+    and settings.singleton is true and settings.phase = 'voting' and settings.cycle_ends_at > now()
+    and (settings.closed_until is null or settings.closed_until <= now())
+    and first_profile.profile_complete is true and second_profile.profile_complete is true
+    and first_profile.id <> auth.uid() and second_profile.id <> auth.uid()
+    and (first_profile.discover_hidden_until is null or first_profile.discover_hidden_until <= now())
+    and (second_profile.discover_hidden_until is null or second_profile.discover_hidden_until <= now())
+    and not exists (select 1 from public.user_bans as ub where ub.user_id in (first_profile.id, second_profile.id));
+$$;
+
+create or replace function public.get_battle_for_profile(p_profile_id uuid)
+returns table (profile_one uuid, profile_two uuid)
+language sql
+volatile
+security definer
+set search_path = ''
+as $$
+  with eligible as (
+    select p.id, coalesce(p.known_count, 0) as known_count, settings.cycle_id
+    from public.profiles as p
+    cross join public.battle_settings as settings
+    where auth.uid() is not null
+      and exists (select 1 from public.profiles as voter where voter.id = auth.uid() and voter.profile_complete is true)
+      and settings.singleton is true and settings.phase = 'voting' and settings.cycle_ends_at > now()
+      and (settings.closed_until is null or settings.closed_until <= now())
+      and p.profile_complete is true and p.id <> auth.uid()
+      and (p.discover_hidden_until is null or p.discover_hidden_until <= now())
+      and not exists (select 1 from public.user_bans as ub where ub.user_id = p.id)
+  ), target as (
+    select p.id, p.known_count, p.cycle_id
+    from eligible as p
+    where p.id = p_profile_id
+  ), opponent as (
+    select p.id
+    from eligible as p cross join target as t
+    where p.id <> t.id
+      and not exists (
+        select 1 from public.battle_votes as bv
+        where bv.voter_id = auth.uid()
+          and bv.cycle_id = t.cycle_id
+          and bv.profile_a = least(t.id, p.id)
+          and bv.profile_b = greatest(t.id, p.id)
+      )
+    order by abs(t.known_count - p.known_count), random()
+    limit 1
+  )
+  select target.id, opponent.id from target cross join opponent;
+$$;
+
 create or replace function public.cast_battle_vote(
   p_profile_one uuid,
   p_profile_two uuid,
@@ -364,6 +425,10 @@ $$;
 
 revoke all on function public.get_next_battle() from public, anon;
 grant execute on function public.get_next_battle() to authenticated;
+revoke all on function public.get_battle_pair(uuid, uuid) from public, anon;
+grant execute on function public.get_battle_pair(uuid, uuid) to authenticated;
+revoke all on function public.get_battle_for_profile(uuid) from public, anon;
+grant execute on function public.get_battle_for_profile(uuid) to authenticated;
 revoke all on function public.cast_battle_vote(uuid, uuid, uuid) from public, anon;
 grant execute on function public.cast_battle_vote(uuid, uuid, uuid) to authenticated;
 revoke all on function public.get_battle_status() from public;
