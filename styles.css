@@ -242,3 +242,150 @@ footer{border-top-color:#a9dfff20;color:#8098a9}
   .person-card,.leaderboard,.battle-option{animation:winter-rise .55s ease both}
   @keyframes winter-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 }
+
+
+/* CHRISTMAS LAYER — festive preview */
+:root{
+  --xmas-red:#d94b55;
+  --xmas-red-light:#ff7378;
+  --xmas-green:#247a58;
+  --xmas-green-light:#66c99a;
+  --xmas-gold:#e8c879;
+}
+body{
+  background:
+    radial-gradient(ellipse at 50% -18%,#244d45 0%,#122a2a 30%,#101b27 58%,#080e17 82%),
+    #080e17;
+}
+body:before{
+  opacity:.5;
+  background-image:
+    radial-gradient(2px 2px at 12% 18%,#fff 98%,transparent),
+    radial-gradient(1.5px 1.5px at 77% 12%,#fff 98%,transparent),
+    radial-gradient(2px 2px at 89% 39%,#fff 98%,transparent),
+    radial-gradient(1.5px 1.5px at 28% 67%,#fff 98%,transparent),
+    radial-gradient(2px 2px at 63% 82%,#fff 98%,transparent),
+    radial-gradient(1px 1px at 46% 31%,#fff 98%,transparent),
+    radial-gradient(1.5px 1.5px at 7% 84%,#dff5ff 98%,transparent),
+    radial-gradient(1.5px 1.5px at 94% 72%,#dff5ff 98%,transparent);
+  background-size:280px 280px,360px 360px,310px 310px,390px 390px,330px 330px,250px 250px,420px 420px,370px 370px;
+}
+.topbar{
+  position:relative;
+  border-bottom:1px solid #e8c87935;
+  background:
+    radial-gradient(circle at 8% 0%,#e85a5a 0 3px,transparent 4px),
+    radial-gradient(circle at 20% 0%,#e8c879 0 3px,transparent 4px),
+    radial-gradient(circle at 32% 0%,#66c99a 0 3px,transparent 4px),
+    radial-gradient(circle at 44% 0%,#e85a5a 0 3px,transparent 4px),
+    radial-gradient(circle at 56% 0%,#e8c879 0 3px,transparent 4px),
+    radial-gradient(circle at 68% 0%,#66c99a 0 3px,transparent 4px),
+    radial-gradient(circle at 80% 0%,#e85a5a 0 3px,transparent 4px),
+    radial-gradient(circle at 92% 0%,#e8c879 0 3px,transparent 4px),
+    linear-gradient(180deg,#112a29ed,#0d1b29d9);
+}
+.topbar:after{
+  content:"";
+  position:absolute;left:0;right:0;top:0;height:2px;
+  background:linear-gradient(90deg,#d94b55,#e8c879,#247a58,#d94b55,#e8c879);
+  opacity:.9;
+}
+.brand-logo{filter:drop-shadow(0 0 13px #e8c87940)}
+.brand b,.brand i{color:var(--xmas-gold)}
+.desktop-nav button.active,.desktop-nav button:hover{
+  color:#fff;background:#247a5828;
+}
+.desktop-nav button.active:after{background:var(--xmas-gold)}
+.hero{
+  background:radial-gradient(ellipse at 50% 20%,#1d493a55,transparent 62%);
+  border-radius:28px;
+}
+.hero:before{
+  content:"🎄";
+  position:absolute;left:13%;top:48px;
+  font-size:42px;opacity:.72;
+  filter:drop-shadow(0 5px 15px #0008);
+}
+.hero:after{
+  content:"❄";
+  color:#e8f8ff66;
+  text-shadow:0 0 18px #bdeaff55;
+}
+.hero .eyebrow{color:#e8c879}
+.hero .eyebrow:after{content:" ✨";font-size:13px}
+.hero h1 span,.content-page h1 span,.profile-setup h1 span{
+  color:#f0d48b;
+  text-shadow:0 0 25px #e8c87922;
+}
+.eyebrow{color:#83d6ae}
+.live-dot{background:#70d9a5;box-shadow:0 0 13px #70d9a5}
+.person-card,.leaderboard,.my-profile,.battle-results,.battle-season-results,
+.battle-login,.side-panel,.admin-user,.admin-report,.admin-stats>div{
+  border-color:#c4dfc42b;
+  background:linear-gradient(145deg,#17342fef,#0e2024f7);
+}
+.person-card{box-shadow:0 24px 80px #0009,0 0 0 1px #e8c8790a}
+.vote-panel{background:linear-gradient(180deg,#17342f,#102326)}
+.vote-known,.login-button,.primary-button,.admin-fab{
+  background:linear-gradient(135deg,#e85a61,#bb3445);
+  color:#fff8ee;
+  border:1px solid #ff9a8d66;
+  box-shadow:0 8px 26px #c83e4b30;
+}
+.vote-known:hover,.login-button:hover,.primary-button:hover,.admin-fab:hover{
+  background:linear-gradient(135deg,#f36b70,#cf4050);
+}
+.vote-unknown{background:#203b34;color:#e5f5e9;border-color:#76bd9660!important}
+.skip-button,.outline-button,.search-trigger{
+  border-color:#d6bd785c;color:#f1dfad;background:#172d2a;
+}
+.skip-button:hover,.outline-button:hover,.search-trigger:hover{
+  background:#24483b;border-color:#e8c879;
+}
+.rank-row>strong,.leader-row>strong,.leader-place{color:#e8c879}
+.gold-icon,.admin-stats svg{color:#e8c879}
+.rank-progress-track>div,.battle-score-track>div{
+  background:linear-gradient(90deg,#247a58,#e8c879);
+}
+.battle-option,.battle-season-results,.battle-results,.battle-login{
+  background:linear-gradient(145deg,#17342f,#102326);
+  border-color:#b4d7b933;
+}
+.battle-option:not(:disabled):hover{background:#1d4438;border-color:#e8c879}
+.battle-versus,.battle-score-row strong,.battle-season-place,
+.battle-season-side>strong,.battle-season-total{color:#e8c879}
+.battle-vote-label{background:#247a583b;color:#b9f1d0}
+.battle-cycle-banner{
+  border-color:#e8c87970;
+  background:linear-gradient(110deg,#247a583d,#1b2926);
+  color:#f4e8c4;
+}
+.battle-cycle-banner.results-phase{border-color:#d94b5577;background:linear-gradient(110deg,#d94b5525,#1b2926)}
+.rank-progress,.admin-stat-battle,.battle-admin-panel{
+  background:linear-gradient(145deg,#17342f,#102326);
+  border-color:#e8c87945;
+}
+.admin-tabs button,.admin-actions button,.admin-actions select{
+  background:#18382f;border-color:#8fc7a344;color:#e9f5e9;
+}
+.admin-tabs button.active{background:#e8c879;color:#18251e}
+.instagram-channel-link{
+  border-color:#d94b5577;
+  background:linear-gradient(120deg,#d94b552b,#247a5833);
+  color:#ffe8d4;
+}
+footer{border-top-color:#e8c87935}
+.footer-brand{color:#e8d69c}
+.setup-banner{border-color:#e8c87955;background:#247a5828;color:#f4e6bb}
+.toast{background:#173a32;border-color:#e8c87988;color:#fff4d8}
+.auth-modal,.share-modal{background:linear-gradient(145deg,#1b3c34,#102326);border-color:#e8c87955}
+.mobile-nav{background:#15342e;border-color:#e8c87955}
+.mobile-nav button{color:#f3f5e9}
+@media(max-width:800px){
+ .hero:before{left:3%;top:28px;font-size:30px}
+ .hero:after{right:4%;top:30px;font-size:43px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .topbar:after{animation:xmas-glow 4s ease-in-out infinite alternate}
+ @keyframes xmas-glow{from{opacity:.55}to{opacity:1}}
+}
