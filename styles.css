@@ -92,7 +92,7 @@ main{min-height:70vh;padding:0 0 80px}
 .empty-state{display:grid;place-items:center;gap:12px;min-height:150px;padding:28px;border:1px dashed #bfc0b6;color:#777a70;text-align:center;font-size:12px}
 .my-profile,.public-profile-card{display:grid;justify-items:center;margin:35px auto 0;padding:38px;border:1px solid var(--ink);background:var(--white);text-align:center;box-shadow:10px 10px 0 var(--acid)}
 .my-profile>img,.my-profile>.placeholder-avatar{width:170px;height:170px;min-height:0;object-fit:cover;border:1px solid var(--ink);border-radius:50%;overflow:hidden}
-.my-profile h2,.my-profile h1{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin:20px 0 5px;color:var(--ink);font:700 30px 'Space Grotesk;letter-spacing:-1.5px}
+.my-profile h2,.my-profile h1{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin:20px 0 5px;color:var(--ink);font:700 30px 'Space Grotesk';letter-spacing:-1.5px}
 .my-profile>p{color:#777a70;font-size:12px}
 .public-profile-stats{display:flex;justify-content:center;gap:50px;margin:25px 0}
 .public-profile-stats div{display:grid;gap:4px}
