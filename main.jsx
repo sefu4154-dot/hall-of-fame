@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
 import cityData from './cities-ro.json';
@@ -74,6 +74,7 @@ function App() {
   const [banCheckComplete,setBanCheckComplete] = useState(false);
   const [profile,setProfile] = useState(null);
   const [people,setPeople] = useState([]);
+  const resetQueueSignature = useRef('');
   const [leaderboardProfiles,setLeaderboardProfiles] = useState([]);
   const [battlePair,setBattlePair] = useState(null);
   const [battleRequestedPair,setBattleRequestedPair] = useState(null);
@@ -154,16 +155,35 @@ function App() {
     const positions = new Map(data.map(item => [item.user_id, Number(item.leaderboard_position)]));
     return rows.map(person => ({ ...person, leaderboard_position: positions.get(person.id) ?? null }));
   };
+  const getRecentlyResetProfiles = async () => {
+    if (!supabase) return { profiles: [], signature: '' };
+    const { data: resetRows, error } = await supabase.rpc('get_recently_reset_profile_ids');
+    if (error || !resetRows?.length) return { profiles: [], signature: '' };
+    const ids=resetRows.map(row=>row.profile_id);
+    const { data, error: profileError } = await supabase.from('profiles').select('*').in('id',ids).eq('profile_complete',true);
+    if (profileError || !data) return { profiles: [], signature: '' };
+    const byId=new Map(data.map(person=>[person.id,person]));
+    const profiles=resetRows.map(row=>byId.get(row.profile_id)).filter(Boolean);
+    const signature=resetRows.map(row=>`${row.profile_id}:${row.reset_at}`).join('|');
+    return { profiles: await withLeaderboardPositions(await withProfileControls(profiles)), signature };
+  };
+  const shuffleProfiles = rows => {
+    const shuffled=[...rows];
+    for (let i=shuffled.length-1;i>0;i--) {
+      const j=Math.floor(Math.random()*(i+1));
+      [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
+    }
+    return shuffled;
+  };
   const loadPeople = async () => {
     if (!supabase) return;
     const {data,error} = await supabase.rpc('discover_profiles',{result_limit:10000});
     if (!error && data) {
-      const randomized = [...data];
-      for (let i=randomized.length-1;i>0;i--) {
-        const j=Math.floor(Math.random()*(i+1));
-        [randomized[i],randomized[j]]=[randomized[j],randomized[i]];
-      }
-      setPeople(await withLeaderboardPositions(await withProfileControls(randomized)));
+      const { profiles: resetProfiles, signature } = await getRecentlyResetProfiles();
+      resetQueueSignature.current=signature;
+      const resetIds=new Set(resetProfiles.map(person=>person.id));
+      const randomized=shuffleProfiles(data.filter(person=>!resetIds.has(person.id)));
+      setPeople(await withLeaderboardPositions(await withProfileControls([...resetProfiles,...randomized])));
     }
   };
   useEffect(()=>{
@@ -373,8 +393,21 @@ setAdmin(isOwner || isStaff);
     if (!session?.user?.id || page !== 'discover') return;
     let live = true;
     const refreshVoteHistory = async () => {
-      const { data, error } = await supabase.rpc('get_voted_profile_ids');
-      if (live && !error) setVotedProfileIds((data || []).map(row => row.target_profile));
+      const [{ data, error }, resetQueue] = await Promise.all([
+        supabase.rpc('get_voted_profile_ids'),
+        getRecentlyResetProfiles()
+      ]);
+      if (!live) return;
+      if (!error) setVotedProfileIds((data || []).map(row => row.target_profile));
+      if (resetQueue.signature && resetQueue.signature !== resetQueueSignature.current) {
+        resetQueueSignature.current=resetQueue.signature;
+        const resetIds=new Set(resetQueue.profiles.map(person=>person.id));
+        setPeople(current=>[
+          ...resetQueue.profiles,
+          ...current.filter(person=>!resetIds.has(person.id))
+        ]);
+        setIndex(0);
+      }
     };
     refreshVoteHistory();
     const timer = window.setInterval(refreshVoteHistory, 15000);
