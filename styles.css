@@ -76,3 +76,24 @@ footer { justify-content: space-between; }
 .my-profile>.primary-button,.my-profile>.outline-button{display:inline-flex;align-items:center;justify-content:center;width:160px;height:46px;margin:5px;padding:0 10px;line-height:1;font-size:12px;font-weight:700;white-space:nowrap;vertical-align:middle}
 .forgot-staff-card{display:grid;justify-items:center;gap:10px;margin:20px 0 8px;padding:22px 18px;border:1px solid #a78bfa55;border-radius:14px;background:linear-gradient(145deg,#211a31,#15131d);text-align:center}.forgot-staff-icon{display:grid;place-items:center;width:48px;height:48px;margin-bottom:3px;border:1px solid #a78bfa55;border-radius:50%;background:#a78bfa1c;color:#cbb6ff}.forgot-staff-card strong{color:#f5f1fc;font:700 15px 'Space Grotesk'}.forgot-staff-card span{max-width:260px;color:#b9b3c5;font-size:12px;line-height:1.55}
 .share-modal{position:relative;width:min(100%,390px);padding:30px 26px 26px;border:1px solid #ffffff20;border-radius:19px;background:#151420;text-align:center;box-shadow:0 30px 100px #0009}.share-modal-icon{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 13px;border:1px solid #a78bfa55;border-radius:50%;background:#a78bfa1c;color:#cbb6ff}.share-modal h2{margin:0;color:#f5f1fc;font:700 22px 'Space Grotesk'}.share-modal>p{margin:8px 0 16px;color:#a6a0b3;font-size:12px}.profile-qr-image{display:grid;place-items:center;width:220px;height:220px;margin:0 auto 18px;padding:12px;border-radius:14px;background:#fff}.profile-qr-image img{display:block;width:100%;height:100%;object-fit:contain}.share-modal-actions{display:grid;gap:9px}.share-modal-actions button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0}.share-modal-actions .outline-button{min-height:43px}
+
+
+/* Hall of Fame: achievement badges and community features */
+.achievement-badges{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;vertical-align:middle}
+.achievement-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid #c7a6ff66;border-radius:999px;background:#a78bfa16;color:#e3d6ff;font:800 9px 'DM Sans',sans-serif;letter-spacing:.25px;white-space:nowrap}
+.achievement-empty{font-size:10px;color:#8f899e}
+.profile-achievements{display:grid;justify-items:center;gap:10px;margin:20px auto;padding:16px;width:min(100%,440px);border:1px solid #ffffff18;border-radius:13px;background:#0d0d16}
+.profile-achievements h3,.notification-panel h3{margin:0;color:#eee8fa;font:700 14px 'Space Grotesk'}
+.profile-bio{max-width:440px;margin:10px auto 16px;color:#c9c4d4;font-size:13px;line-height:1.6;text-align:center;white-space:pre-wrap}
+.theme-ocean{background:linear-gradient(145deg,#102b3c,#10131d)!important}.theme-forest{background:linear-gradient(145deg,#153126,#10131d)!important}.theme-sunset{background:linear-gradient(145deg,#40202a,#17111d)!important}
+.accent-blue{--profile-accent:#60a5fa}.accent-green{--profile-accent:#4ade80}.accent-gold{--profile-accent:#fbbf24}.accent-pink{--profile-accent:#f472b6}.accent-violet{--profile-accent:#c4a8ff}
+.my-profile.theme-ocean,.my-profile.theme-forest,.my-profile.theme-sunset{padding:24px;border:1px solid #ffffff20;border-radius:18px}
+.my-profile[class*="accent-"] .public-profile-stats strong{color:var(--profile-accent,#c4a8ff)}
+.ranking-switch{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}
+.ranking-switch button{padding:10px 14px;border:1px solid #ffffff20;border-radius:9px;background:#171520;color:#c9c4d4;font-size:11px;font-weight:700}
+.ranking-switch button.active{background:#a78bfa;color:#120d1b;border-color:#a78bfa}
+.notification-panel{display:grid;gap:9px;width:min(100%,440px);margin:22px auto;padding:16px;border:1px solid #ffffff18;border-radius:13px;background:#0d0d16;text-align:left}
+.notification-panel>button{display:grid;gap:5px;padding:11px;border:1px solid #ffffff16;border-radius:9px;background:#171520;color:#eee8fa;text-align:left}
+.notification-panel>button span{font-size:11px;color:#c9c4d4}.notification-panel>button small{font-size:9px;color:#928ba2}
+.notification-panel .notification-unread{border-color:#a78bfa77;background:#a78bfa12}.notification-panel>p{margin:0;color:#9693a5;font-size:11px}
+@media(max-width:600px){.achievement-badge{font-size:8px;padding:4px 6px}.ranking-switch button{flex:1}}
