@@ -389,3 +389,188 @@ footer{border-top-color:#e8c87935}
  .topbar:after{animation:xmas-glow 4s ease-in-out infinite alternate}
  @keyframes xmas-glow{from{opacity:.55}to{opacity:1}}
 }
+
+
+/* PREMIUM HALL OF FAME REDESIGN — subtle winter details */
+:root{
+  --hof-bg:#090a12;
+  --hof-panel:#111321;
+  --hof-panel-2:#171a2b;
+  --hof-line:#ffffff16;
+  --hof-purple:#9875ff;
+  --hof-purple-bright:#b69cff;
+  --hof-gold:#d8bd83;
+  --hof-muted:#9a9caf;
+}
+html{scroll-behavior:smooth}
+body{
+  color:#f5f4fb;
+  background:
+    radial-gradient(ellipse at 50% -18%,#282044 0%,#11111e 36%,#090a12 76%);
+}
+body:before{
+  opacity:.22;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%,#e8e2ff 98%,transparent),
+    radial-gradient(1px 1px at 77% 12%,#e8e2ff 98%,transparent),
+    radial-gradient(1.5px 1.5px at 89% 39%,#e8e2ff 98%,transparent),
+    radial-gradient(1px 1px at 28% 67%,#e8e2ff 98%,transparent),
+    radial-gradient(1.5px 1.5px at 63% 82%,#e8e2ff 98%,transparent);
+  background-size:340px 340px,420px 420px,390px 390px,450px 450px,370px 370px;
+}
+.app-shell{max-width:1480px;padding-left:clamp(18px,5vw,76px);padding-right:clamp(18px,5vw,76px)}
+.topbar{
+  height:86px;
+  border-bottom:1px solid #ffffff12;
+  background:linear-gradient(180deg,#11111dcc,#0c0d16a8);
+  backdrop-filter:blur(16px);
+}
+.topbar:after{display:none}
+.brand-logo{filter:drop-shadow(0 0 16px #9875ff30)}
+.brand b,.brand i{color:var(--hof-purple-bright)}
+.brand-mark{border-color:#9875ff55;background:#9875ff14;color:#c5b2ff}
+.desktop-nav{margin-left:clamp(10px,4vw,70px);gap:4px}
+.desktop-nav button{border-radius:9px;transition:background .2s,color .2s}
+.desktop-nav button.active,.desktop-nav button:hover{color:#fff;background:#9875ff16}
+.desktop-nav button.active:after{background:var(--hof-purple);width:28px;transform:translateY(25px)}
+.search-trigger{border-color:var(--hof-line);background:#ffffff05;color:#c9c7d7;border-radius:11px}
+.login-button,.primary-button,.admin-fab{
+  background:linear-gradient(135deg,#a78bfa,#8060e8);
+  color:#100d1c;border:1px solid #c4b1ff55;
+  box-shadow:0 8px 26px #7956df22;
+  transition:transform .2s,box-shadow .2s,filter .2s;
+}
+.login-button:hover,.primary-button:hover,.admin-fab:hover{transform:translateY(-2px);box-shadow:0 12px 30px #7956df38;filter:brightness(1.08)}
+.hero{
+  position:relative;
+  overflow:hidden;
+  margin:28px auto 0;
+  padding:78px 24px 58px;
+  border:1px solid #ffffff0d;
+  border-radius:28px;
+  background:radial-gradient(ellipse at 50% 0%,#9875ff1c,transparent 65%),linear-gradient(145deg,#171629a8,#0e0f19a8);
+}
+.hero:before{
+  content:"✧";
+  position:absolute;left:8%;top:24px;
+  color:#d8bd83;font-size:25px;opacity:.65;
+  filter:none;
+}
+.hero:after{
+  content:"❄";
+  position:absolute;right:9%;top:27px;
+  color:#c8bbff;font-size:25px;opacity:.5;
+  text-shadow:0 0 18px #9875ff;
+}
+.hero .eyebrow{color:#c1adff}
+.hero .eyebrow:after{content:"";display:none}
+.hero h1,.content-page h1,.profile-setup h1{
+  letter-spacing:-2.2px;
+  text-shadow:0 8px 40px #9875ff18;
+}
+.hero h1 span,.content-page h1 span,.profile-setup h1 span{
+  color:var(--hof-purple-bright);
+  text-shadow:0 0 28px #9875ff28;
+}
+.hero p,.content-page>p,.profile-setup>p{color:#a7a7ba;line-height:1.8}
+.live-dot{background:#a78bfa;box-shadow:0 0 12px #a78bfa}
+.discover-layout{max-width:1080px;gap:30px;margin-top:30px}
+.person-card,.leaderboard,.my-profile,.battle-results,.battle-season-results,.battle-login,.battle-closed,.side-panel,.admin-user,.admin-report,.admin-stats>div,.rank-progress,.admin-stat-battle,.battle-admin-panel{
+  background:linear-gradient(145deg,#171829f5,#10111df7);
+  border:1px solid #ffffff16;
+  box-shadow:0 22px 65px #0006;
+}
+.person-card{border-radius:22px}
+.card-image{background:#171829}
+.card-image>img{filter:saturate(.9) contrast(1.03)}
+.image-vignette{background:linear-gradient(transparent 48%,#090a12f5)}
+.person-info h2{color:#fff}
+.person-city{color:#c6b8ee}
+.card-counter{background:#090a12b8;border:1px solid #ffffff1a;backdrop-filter:blur(8px)}
+.vote-panel{background:linear-gradient(180deg,#171829,#11121e)}
+.vote-question{color:#aaa7bb}
+.vote-known{background:linear-gradient(135deg,#b9a4ff,#8e70f0);color:#110d1d}
+.vote-known:hover{background:linear-gradient(135deg,#c8b8ff,#a084ff)}
+.vote-unknown{background:#222438;color:#e3e1ee;border-color:#ffffff16!important}
+.vote-unknown:hover{background:#2c2f48}
+.vote-stats{color:#9293a8}
+.vote-stats b{color:#e6e2f5}
+.skip-button{color:#b8a6ef;border:1px solid #9875ff35;border-radius:9px;padding:9px 13px;background:#9875ff0a}
+.skip-button:hover{background:#9875ff18}
+.side-panel{border-radius:19px;padding:24px}
+.side-heading h3{color:#f4f1ff}
+.rank-row,.leader-row{border-bottom-color:#ffffff12}
+.rank-number{color:#777b93}
+.rank-row>strong,.leader-row>strong,.leader-place,.gold-icon{color:var(--hof-gold)}
+.rank-name b{color:#f2f0fa}
+.rank-name span{color:#9293a8}
+.rank-avatar,.placeholder-avatar,.battle-avatar,.battle-season-avatar{background:linear-gradient(135deg,#403568,#1b1b2e);color:#e1d7ff}
+.text-link,.switch-auth,.forgot-password{color:#b9a4ff}
+.content-page{max-width:820px;margin:76px auto 110px}
+.content-page h1{color:#f7f5ff}
+.leaderboard{border-radius:20px;padding:10px 24px}
+.leader-row{padding:17px 0}
+.leader-place{font-size:16px}
+.big-search,.edit-form input,.edit-form select,.auth-modal input{
+  background:#141626;border:1px solid #ffffff1b;color:#f5f3ff;border-radius:12px;
+}
+.big-search{padding:0 17px}
+.big-search input{padding:18px 0}
+.big-search svg{color:#b9a4ff}
+.big-search input::placeholder{color:#777b91}
+.outline-button,.search-trigger{border-color:#ffffff20;color:#ddd9eb;background:#171829}
+.outline-button:hover,.search-trigger:hover{background:#24243b;border-color:#9875ff66}
+.profile-setup{max-width:560px}
+.edit-form input:focus,.edit-form select:focus,.auth-modal input:focus{border-color:#9875ff;box-shadow:0 0 0 3px #9875ff18}
+.required{color:#c4adff}
+.admin-fab{border-radius:14px}
+.admin-tabs button,.admin-actions button,.admin-actions select{
+  background:#1b1d30;border-color:#ffffff1a;color:#e8e5f2;border-radius:10px;
+}
+.admin-tabs button.active{background:#a78bfa;color:#110d1d}
+.admin-stats b{color:#f5f2ff}
+.admin-stats span,.admin-user small,.admin-report small{color:#9a9caf}
+.admin-stats svg{color:#b9a4ff}
+.battle-option,.battle-season-results,.battle-results,.battle-login{
+  background:linear-gradient(145deg,#191a2d,#111321);
+  border-color:#ffffff18;
+}
+.battle-option:not(:disabled):hover{background:#24243d;border-color:#9875ff88}
+.battle-versus,.battle-score-row strong,.battle-season-place,.battle-season-side>strong,.battle-season-total{color:#c4adff}
+.battle-vote-label{background:#9875ff20;color:#d4c6ff}
+.battle-score-track>div,.rank-progress-track>div{background:linear-gradient(90deg,#8060e8,#c5b1ff)}
+.battle-cycle-banner{border-color:#9875ff55;background:linear-gradient(110deg,#9875ff20,#171829);color:#e7dfff}
+.battle-cycle-banner.results-phase{border-color:#d8bd8355;background:linear-gradient(110deg,#d8bd8318,#171829)}
+.instagram-channel-link{border-color:#9875ff55;background:linear-gradient(120deg,#9875ff20,#d8bd8310);color:#eee8ff}
+.rank-progress{background:#131526}
+.rank-progress-track{background:#ffffff17}
+.rank-progress .rank-badge{filter:saturate(.9)}
+.setup-banner{border-color:#9875ff44;background:#9875ff12;color:#d9ceff}
+.empty-state{border-color:#ffffff24;color:#aaa9bc;background:#14162688}
+.toast{background:#211d36;border-color:#9875ff77;color:#f5efff}
+.modal-backdrop{background:#05050bdc;backdrop-filter:blur(12px)}
+.auth-modal,.share-modal{background:linear-gradient(145deg,#1b1c31,#111321);border-color:#ffffff20}
+.auth-modal>p,.share-modal>p{color:#a7a7ba}
+.mobile-nav{background:#171829;border-color:#ffffff20;box-shadow:0 18px 45px #0009}
+.mobile-nav button{color:#e8e5f2}
+footer{border-top-color:#ffffff15;color:#85869b}
+.footer-brand{color:#d8bd83}
+.brand b,.brand i{color:#c1adff}
+.rank-badge{box-shadow:0 3px 12px #0003}
+@media(max-width:800px){
+ .topbar{height:74px}
+ .hero{margin-top:16px;padding:62px 18px 42px;border-radius:21px}
+ .hero:before{left:5%;top:19px;font-size:20px}
+ .hero:after{right:5%;top:20px;font-size:20px}
+ .discover-layout{margin-top:22px}
+ .content-page{margin-top:54px}
+}
+@media(max-width:430px){
+ .hero{padding:55px 13px 35px}
+ .hero h1{letter-spacing:-1.6px}
+ .leaderboard{padding:7px 13px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .person-card,.leaderboard,.battle-option{animation:hof-enter .45s ease both}
+ @keyframes hof-enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+}
