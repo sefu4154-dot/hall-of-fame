@@ -4,6 +4,10 @@
     {
       "source": "/profile/:username",
       "destination": "/"
+    },
+    {
+      "source": "/battles",
+      "destination": "/"
     }
   ]
 }
