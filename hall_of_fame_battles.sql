@@ -6,11 +6,16 @@ create table if not exists public.battle_votes (
   profile_a uuid not null references public.profiles(id) on delete cascade,
   profile_b uuid not null references public.profiles(id) on delete cascade,
   selected_profile uuid not null references public.profiles(id) on delete cascade,
+  cycle_id bigint not null default 1,
   created_at timestamptz not null default now(),
   constraint battle_votes_distinct_profiles check (profile_a < profile_b),
-  constraint battle_votes_selected_profile check (selected_profile = profile_a or selected_profile = profile_b),
-  constraint battle_votes_one_vote_per_pair unique (voter_id, profile_a, profile_b)
+  constraint battle_votes_selected_profile check (selected_profile = profile_a or selected_profile = profile_b)
 );
+
+alter table public.battle_votes add column if not exists cycle_id bigint not null default 1;
+alter table public.battle_votes drop constraint if exists battle_votes_one_vote_per_pair;
+create unique index if not exists battle_votes_one_vote_per_pair_and_cycle_idx
+  on public.battle_votes(voter_id, profile_a, profile_b, cycle_id);
 
 alter table public.battle_votes enable row level security;
 revoke all on public.battle_votes from public, anon, authenticated;
@@ -20,35 +25,139 @@ create index if not exists battle_votes_pair_counts_idx
 create table if not exists public.battle_settings (
   singleton boolean primary key default true check (singleton is true),
   closed_until timestamptz,
-  closed_message text
+  closed_message text,
+  cycle_id bigint not null default 1,
+  cycle_started_at timestamptz not null default now(),
+  cycle_ends_at timestamptz not null default (now() + interval '7 days'),
+  phase text not null default 'voting' check (phase in ('voting', 'results')),
+  results_until timestamptz
 );
+alter table public.battle_settings add column if not exists cycle_id bigint not null default 1;
+alter table public.battle_settings add column if not exists cycle_started_at timestamptz not null default now();
+alter table public.battle_settings add column if not exists cycle_ends_at timestamptz not null default (now() + interval '7 days');
+alter table public.battle_settings add column if not exists phase text not null default 'voting';
+alter table public.battle_settings add column if not exists results_until timestamptz;
 alter table public.battle_settings enable row level security;
 revoke all on public.battle_settings from public, anon, authenticated;
 insert into public.battle_settings(singleton) values (true) on conflict (singleton) do nothing;
 
-create or replace function public.get_battle_status()
+create table if not exists public.battle_cycle_results (
+  cycle_id bigint not null,
+  profile_a uuid not null references public.profiles(id) on delete cascade,
+  profile_b uuid not null references public.profiles(id) on delete cascade,
+  votes_a bigint not null default 0,
+  votes_b bigint not null default 0,
+  primary key (cycle_id, profile_a, profile_b),
+  constraint battle_cycle_results_distinct_profiles check (profile_a < profile_b)
+);
+alter table public.battle_cycle_results enable row level security;
+revoke all on public.battle_cycle_results from public, anon, authenticated;
+create index if not exists battle_cycle_results_leaderboard_idx
+  on public.battle_cycle_results(cycle_id, (votes_a + votes_b) desc);
+
+drop function if exists public.get_battle_status();
+create function public.get_battle_status()
 returns table (
   is_closed boolean,
   closed_until timestamptz,
   closed_message text,
-  active_confrontations bigint
+  active_confrontations bigint,
+  phase text,
+  phase_ends_at timestamptz,
+  cycle_id bigint
+)
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  current_settings public.battle_settings%rowtype;
+begin
+  insert into public.battle_settings(singleton) values (true) on conflict (singleton) do nothing;
+  select * into current_settings
+  from public.battle_settings as settings
+  where settings.singleton is true
+  for update;
+
+  loop
+    if current_settings.phase = 'voting' and current_settings.cycle_ends_at <= now() then
+      if now() < current_settings.cycle_ends_at + interval '2 hours' then
+        insert into public.battle_cycle_results(cycle_id, profile_a, profile_b, votes_a, votes_b)
+        select current_settings.cycle_id, bv.profile_a, bv.profile_b,
+               count(*) filter (where bv.selected_profile = bv.profile_a)::bigint,
+               count(*) filter (where bv.selected_profile = bv.profile_b)::bigint
+        from public.battle_votes as bv
+        where bv.cycle_id = current_settings.cycle_id
+        group by bv.profile_a, bv.profile_b
+        on conflict (cycle_id, profile_a, profile_b) do update
+          set votes_a = excluded.votes_a, votes_b = excluded.votes_b;
+
+        update public.battle_settings as settings
+        set phase = 'results', results_until = current_settings.cycle_ends_at + interval '2 hours'
+        where settings.singleton is true
+        returning * into current_settings;
+        exit;
+      else
+        update public.battle_settings as settings
+        set cycle_id = settings.cycle_id + 1,
+            cycle_started_at = settings.cycle_ends_at + interval '2 hours',
+            cycle_ends_at = settings.cycle_ends_at + interval '2 hours' + interval '7 days',
+            phase = 'voting', results_until = null
+        where settings.singleton is true
+        returning * into current_settings;
+      end if;
+    elsif current_settings.phase = 'results' and current_settings.results_until <= now() then
+      update public.battle_settings as settings
+      set cycle_id = settings.cycle_id + 1,
+          cycle_started_at = settings.results_until,
+          cycle_ends_at = settings.results_until + interval '7 days',
+          phase = 'voting', results_until = null
+      where settings.singleton is true
+      returning * into current_settings;
+    else
+      exit;
+    end if;
+  end loop;
+
+  return query
+  select
+    coalesce(current_settings.closed_until > now(), false),
+    current_settings.closed_until,
+    coalesce(current_settings.closed_message, ''),
+    (select count(*)::bigint from (
+      select bv.profile_a, bv.profile_b
+      from public.battle_votes as bv
+      where bv.cycle_id = current_settings.cycle_id
+      group by bv.profile_a, bv.profile_b
+    ) as active_pairs),
+    current_settings.phase,
+    case when current_settings.phase = 'results' then current_settings.results_until else current_settings.cycle_ends_at end,
+    current_settings.cycle_id;
+end;
+$$;
+
+create or replace function public.get_battle_leaderboard()
+returns table (
+  profile_one uuid, profile_one_name text, profile_one_username text, profile_one_city text, profile_one_avatar text, profile_one_votes bigint,
+  profile_two uuid, profile_two_name text, profile_two_username text, profile_two_city text, profile_two_avatar text, profile_two_votes bigint,
+  total_votes bigint
 )
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select
-    coalesce(settings.closed_until > now(), false),
-    settings.closed_until,
-    coalesce(settings.closed_message, ''),
-    (select count(*)::bigint from (
-      select bv.profile_a, bv.profile_b
-      from public.battle_votes as bv
-      group by bv.profile_a, bv.profile_b
-    ) as active_pairs)
-  from (select true as singleton) as required_row
-  left join public.battle_settings as settings on settings.singleton = required_row.singleton;
+  select a.id, a.display_name, a.username, a.city, a.avatar_url, result.votes_a,
+         b.id, b.display_name, b.username, b.city, b.avatar_url, result.votes_b,
+         result.votes_a + result.votes_b
+  from public.battle_settings as settings
+  join public.battle_cycle_results as result on result.cycle_id = settings.cycle_id
+  join public.profiles as a on a.id = result.profile_a
+  join public.profiles as b on b.id = result.profile_b
+  where settings.singleton is true and settings.phase = 'results'
+  order by result.votes_a + result.votes_b desc, greatest(result.votes_a, result.votes_b) desc,
+           a.display_name asc, b.display_name asc;
 $$;
 
 create or replace function public.admin_close_battles(p_closed_until timestamptz, p_message text)
@@ -103,6 +212,7 @@ begin
     raise exception 'Doar fondatorul poate reseta voturile Battles.';
   end if;
   delete from public.battle_votes;
+  delete from public.battle_cycle_results;
 end;
 $$;
 
@@ -114,19 +224,20 @@ security definer
 set search_path = ''
 as $$
   with eligible_profiles as (
-    select p.id, coalesce(p.known_count, 0) as known_count
+    select p.id, coalesce(p.known_count, 0) as known_count, settings.cycle_id
     from public.profiles as p
+    cross join public.battle_settings as settings
     where auth.uid() is not null
+      and settings.singleton is true
+      and settings.phase = 'voting'
+      and settings.cycle_ends_at > now()
       and p.profile_complete is true
       and p.id <> auth.uid()
       and (p.discover_hidden_until is null or p.discover_hidden_until <= now())
       and not exists (select 1 from public.user_bans as ub where ub.user_id = p.id)
-      and not exists (
-        select 1 from public.battle_settings as settings
-        where settings.singleton is true and settings.closed_until > now()
-      )
+      and (settings.closed_until is null or settings.closed_until <= now())
   ), chosen_profile as (
-    select a.id, a.known_count
+    select a.id, a.known_count, a.cycle_id
     from eligible_profiles as a
     where exists (
       select 1
@@ -136,6 +247,7 @@ as $$
           select 1
           from public.battle_votes as bv
           where bv.voter_id = auth.uid()
+            and bv.cycle_id = a.cycle_id
             and bv.profile_a = least(a.id, b.id)
             and bv.profile_b = greatest(a.id, b.id)
         )
@@ -151,6 +263,7 @@ as $$
         select 1
         from public.battle_votes as bv
         where bv.voter_id = auth.uid()
+          and bv.cycle_id = a.cycle_id
           and bv.profile_a = least(a.id, b.id)
           and bv.profile_b = greatest(a.id, b.id)
       )
@@ -172,12 +285,25 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  current_cycle_id bigint;
+  current_phase text;
+  current_cycle_ends_at timestamptz;
 begin
   if auth.uid() is null then
     raise exception 'Conectează-te pentru a vota în Battles.';
   end if;
   if exists (select 1 from public.user_bans as ub where ub.user_id = auth.uid()) then
     raise exception 'Contul este suspendat.';
+  end if;
+  perform public.get_battle_status();
+  select settings.cycle_id, settings.phase, settings.cycle_ends_at
+  into current_cycle_id, current_phase, current_cycle_ends_at
+  from public.battle_settings as settings
+  where settings.singleton is true
+  for share;
+  if current_phase <> 'voting' or current_cycle_ends_at <= now() then
+    raise exception 'Săptămâna de votare s-a încheiat.';
   end if;
   if exists (
     select 1 from public.battle_settings as settings
@@ -216,12 +342,13 @@ begin
     raise exception 'Unul dintre sondaje nu este disponibil.';
   end if;
 
-  insert into public.battle_votes(voter_id, profile_a, profile_b, selected_profile)
+  insert into public.battle_votes(voter_id, profile_a, profile_b, selected_profile, cycle_id)
   values (
     auth.uid(),
     least(p_profile_one, p_profile_two),
     greatest(p_profile_one, p_profile_two),
-    p_selected_profile
+    p_selected_profile,
+    current_cycle_id
   );
 
   return query
@@ -229,7 +356,8 @@ begin
       count(*) filter (where bv.selected_profile = p_profile_one),
       count(*) filter (where bv.selected_profile = p_profile_two)
     from public.battle_votes as bv
-    where bv.profile_a = least(p_profile_one, p_profile_two)
+    where bv.cycle_id = current_cycle_id
+      and bv.profile_a = least(p_profile_one, p_profile_two)
       and bv.profile_b = greatest(p_profile_one, p_profile_two);
 end;
 $$;
@@ -240,6 +368,8 @@ revoke all on function public.cast_battle_vote(uuid, uuid, uuid) from public, an
 grant execute on function public.cast_battle_vote(uuid, uuid, uuid) to authenticated;
 revoke all on function public.get_battle_status() from public;
 grant execute on function public.get_battle_status() to anon, authenticated;
+revoke all on function public.get_battle_leaderboard() from public;
+grant execute on function public.get_battle_leaderboard() to anon, authenticated;
 revoke all on function public.admin_close_battles(timestamptz, text) from public, anon;
 grant execute on function public.admin_close_battles(timestamptz, text) to authenticated;
 revoke all on function public.admin_open_battles() from public, anon;

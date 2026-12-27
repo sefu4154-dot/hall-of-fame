@@ -15,6 +15,14 @@ const supabase = supabaseUrl && supabaseKey && !supabaseUrl.includes('YOUR_PROJE
   ? createClient(supabaseUrl, supabaseKey) : null;
 
 const initials = s => (s || '?').split(' ').map(x => x[0]).slice(0,2).join('').toUpperCase();
+const battleCountdownText = (deadline, now, showDays) => {
+  const total = Math.max(0, Math.floor((Date.parse(deadline) - now) / 1000));
+  const days = Math.floor(total / 86400);
+  const hours = Math.floor((total % 86400) / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  return showDays ? `${days} zile · ${hours} ore · ${minutes} minute` : `${hours} ore · ${minutes} minute · ${seconds} secunde`;
+};
 const getRank = p => p?.rank_override || (Number(p?.known_count || 0) >= 500 ? 'KNOWN' : Number(p?.known_count || 0) >= 100 ? 'NOTABLE' : 'NOTICED');
 function RankBadge({ person }) {
   const rank = getRank(person);
@@ -71,6 +79,8 @@ function App() {
   const [battleLoading,setBattleLoading] = useState(false);
   const [battleBusy,setBattleBusy] = useState(false);
   const [battleStatus,setBattleStatus] = useState({is_closed:false,closed_until:null,closed_message:'',active_confrontations:0});
+  const [battleLeaderboard,setBattleLeaderboard] = useState([]);
+  const [battleClockNow,setBattleClockNow] = useState(Date.now());
   const [battleCloseHours,setBattleCloseHours] = useState('24');
   const [battleCloseMessage,setBattleCloseMessage] = useState('');
   const [votedProfileIds,setVotedProfileIds] = useState([]);
@@ -138,8 +148,17 @@ function App() {
       notify(statusError.message);
       return;
     }
-    const status = statusRows?.[0] || {is_closed:false,closed_until:null,closed_message:'',active_confrontations:0};
+    const status = statusRows?.[0] || {is_closed:false,closed_until:null,closed_message:'',active_confrontations:0,phase:'voting',phase_ends_at:null,cycle_id:1};
     setBattleStatus(status);
+    if (status.phase === 'results') {
+      const { data: results, error: resultsError } = await supabase.rpc('get_battle_leaderboard');
+      setBattleLeaderboard(resultsError ? [] : results || []);
+      setBattlePair(null);
+      setBattleLoading(false);
+      if (resultsError) notify(resultsError.message);
+      return;
+    }
+    setBattleLeaderboard([]);
     if (status.is_closed) {
       setBattlePair(null);
       setBattleLoading(false);
@@ -315,6 +334,19 @@ setAdmin(isOwner || isStaff);
     } catch { /* Visitor counting is optional when browser storage is unavailable. */ }
   },[]);
   useEffect(()=>{ if(page==='admin' && admin) loadAdmin(); if(page==='ranking') loadLeaderboard(); },[page,admin]);
+  useEffect(()=>{
+    if(page!=='battles') return;
+    const timer=setInterval(()=>setBattleClockNow(Date.now()),1000);
+    return ()=>clearInterval(timer);
+  },[page]);
+  useEffect(()=>{
+    if(page!=='battles') return;
+    const deadlines=[battleStatus.phase_ends_at,battleStatus.is_closed?battleStatus.closed_until:null].filter(Boolean).map(Date.parse).filter(Number.isFinite);
+    if(!deadlines.length) return;
+    const delay=Math.max(0,Math.min(...deadlines)-Date.now()+250);
+    const timer=setTimeout(()=>loadNextBattle(),delay);
+    return ()=>clearTimeout(timer);
+  },[page,battleStatus.phase_ends_at,battleStatus.is_closed,battleStatus.closed_until]);
   useEffect(()=>{
     const timer = window.setInterval(()=>setClockNow(Date.now()),30000);
     return ()=>window.clearInterval(timer);
@@ -662,7 +694,7 @@ setAdmin(isOwner || isStaff);
             <div className="vote-panel"><div className="vote-question">ÎL CUNOȘTI PE ACEST OM?</div>{session&&votedProfileIds.includes(current.id)?<div className="already-voted">Ai votat deja la acest sondaj.</div>:<div className="vote-buttons"><button className="vote-known" disabled={busy} onClick={()=>vote('known')}><Check/> CUNOSCUT</button><button className="vote-unknown" disabled={busy} onClick={()=>vote('unknown')}><X/> NECUNOSCUT</button></div>}<div className="vote-stats"><span><b>{current.known_count||0}</b> cunoscut</span><span><b>{current.unknown_count||0}</b> necunoscut</span></div><button className="report-button" disabled={busy} onClick={reportCurrentSurvey}><Flag size={14}/> Raportează sondajul</button><button className="skip-button" onClick={()=>{if(forcedSurveyProfile){setForcedSurveyProfile(null);setIndex(0);}else setIndex((index+1)%Math.max(votingPeople.length,1));}}><Sparkles size={16}/> Următoarea persoană</button></div>
           </article>:people.length?<div className="empty-state">Nu sunt persoane disponibile la votare momentan.</div>:<div className="empty-state">Nu există încă profiluri. Fii primul care se înscrie!</div>}
         </div></section>
-      </>:page==='battles'?<section className="content-page battles-page"><div className="eyebrow"><Swords size={15}/> HALL OF FAME BATTLES</div><h1>Cine este <span>mai cunoscut?</span></h1><p>Alege persoana pe care o cunoști mai bine. Voturile Battles au scor separat de clasamentul principal.</p>{battleLoading?<div className="empty-state"><LoaderCircle className="spin" size={22}/> Se verifică Battles...</div>:battleStatus.is_closed?<div className="battle-closed"><h2>Battles este închis temporar</h2><p>{battleStatus.closed_message}</p>{battleStatus.closed_until&&<small>Se redeschide după {new Date(battleStatus.closed_until).toLocaleString('ro-RO')}.</small>}</div>:!session?<div className="battle-login"><p>Conectează-te ca să votezi în Battles.</p><button className="primary-button" onClick={()=>{setAuthMode('login');setAuthOpen(true);}}><LogIn size={15}/> Intră în cont</button></div>:battlePair?.length===2?<><div className="battle-pair"><BattleOption person={battlePair[0]} disabled={battleBusy||!!battleResults} onVote={()=>castBattleVote(battlePair[0])}/><div className="battle-versus">VS</div><BattleOption person={battlePair[1]} disabled={battleBusy||!!battleResults} onVote={()=>castBattleVote(battlePair[1])}/></div>{battleResults&&<div className="battle-results"><h2>Rezultatul confruntării</h2><div className="battle-score-row"><span>{battlePair[0].display_name}</span><strong>{battleResults.one}</strong></div><div className="battle-score-track"><div style={{width:`${battleTotal?Math.round(battleResults.one/battleTotal*100):0}%`}}/></div><div className="battle-score-row"><span>{battlePair[1].display_name}</span><strong>{battleResults.two}</strong></div><div className="battle-score-track"><div style={{width:`${battleTotal?Math.round(battleResults.two/battleTotal*100):0}%`}}/></div><p>{battleResults.one===battleResults.two?'Egalitate momentan.':`Conduce ${battleResults.one>battleResults.two?battlePair[0].display_name:battlePair[1].display_name}.`}</p><button className="primary-button" disabled={battleBusy} onClick={loadNextBattle}><Swords size={15}/> Următoarea confruntare</button></div>}</>:<div className="empty-state">Nu mai sunt confruntări disponibile momentan.</div>}</section>
+      </>:page==='battles'?<section className="content-page battles-page"><div className="eyebrow"><Swords size={15}/> HALL OF FAME BATTLES</div><h1>Cine este <span>mai cunoscut?</span></h1><p>Alege persoana pe care o cunoști mai bine. Voturile Battles au scor separat de clasamentul principal.</p>{battleStatus.phase_ends_at&&<div className={`battle-cycle-banner ${battleStatus.phase==='results'?'results-phase':''}`}><strong>{battleStatus.phase==='results'?'Battles revine în':'Sondajele se încheie în'}</strong><span>{battleCountdownText(battleStatus.phase_ends_at,battleClockNow,battleStatus.phase!=='results')}</span></div>}{battleLoading?<div className="empty-state"><LoaderCircle className="spin" size={22}/> Se verifică Battles...</div>:battleStatus.is_closed?<div className="battle-closed"><h2>Battles este închis temporar</h2><p>{battleStatus.closed_message}</p>{battleStatus.closed_until&&<small>Se redeschide după {new Date(battleStatus.closed_until).toLocaleString('ro-RO')}.</small>}</div>:battleStatus.phase==='results'?<div className="battle-season-results"><h2>Clasamentul săptămânal Battles</h2>{battleLeaderboard.length?battleLeaderboard.map((entry,index)=><article className="battle-season-row" key={`${entry.profile_one}-${entry.profile_two}`}><span className="battle-season-place">#{index+1}</span><div className="battle-season-match"><div className="battle-season-side">{entry.profile_one_avatar?<img src={entry.profile_one_avatar} alt="" loading="lazy" decoding="async"/>:<div className="battle-season-avatar">{initials(entry.profile_one_name)}</div>}<div><b>{entry.profile_one_name}</b><span><InstagramHandle username={entry.profile_one_username}/> · {entry.profile_one_city}</span></div><strong>{entry.profile_one_votes}</strong></div><span className="battle-season-vs">VS</span><div className="battle-season-side">{entry.profile_two_avatar?<img src={entry.profile_two_avatar} alt="" loading="lazy" decoding="async"/>:<div className="battle-season-avatar">{initials(entry.profile_two_name)}</div>}<div><b>{entry.profile_two_name}</b><span><InstagramHandle username={entry.profile_two_username}/> · {entry.profile_two_city}</span></div><strong>{entry.profile_two_votes}</strong></div></div><span className="battle-season-total">{entry.total_votes} voturi</span></article>):<div className="empty-state">Săptămâna aceasta nu au fost votate confruntări.</div>}</div>:!session?<div className="battle-login"><p>Conectează-te ca să votezi în Battles.</p><button className="primary-button" onClick={()=>{setAuthMode('login');setAuthOpen(true);}}><LogIn size={15}/> Intră în cont</button></div>:battlePair?.length===2?<><div className="battle-pair"><BattleOption person={battlePair[0]} disabled={battleBusy||!!battleResults} onVote={()=>castBattleVote(battlePair[0])}/><div className="battle-versus">VS</div><BattleOption person={battlePair[1]} disabled={battleBusy||!!battleResults} onVote={()=>castBattleVote(battlePair[1])}/></div>{battleResults&&<div className="battle-results"><h2>Rezultatul confruntării</h2><div className="battle-score-row"><span>{battlePair[0].display_name}</span><strong>{battleResults.one}</strong></div><div className="battle-score-track"><div style={{width:`${battleTotal?Math.round(battleResults.one/battleTotal*100):0}%`}}/></div><div className="battle-score-row"><span>{battlePair[1].display_name}</span><strong>{battleResults.two}</strong></div><div className="battle-score-track"><div style={{width:`${battleTotal?Math.round(battleResults.two/battleTotal*100):0}%`}}/></div><p>{battleResults.one===battleResults.two?'Egalitate momentan.':`Conduce ${battleResults.one>battleResults.two?battlePair[0].display_name:battlePair[1].display_name}.`}</p><button className="primary-button" disabled={battleBusy} onClick={loadNextBattle}><Swords size={15}/> Următoarea confruntare</button></div>}</>:<div className="empty-state">Nu mai sunt confruntări disponibile momentan.</div>}</section>
       :page==='ranking'?<section className="content-page"><div className="eyebrow">HALL OF FAME</div><h1>Clasamentul <span>popularității.</span></h1><p>Persoanele cu cele mai multe voturi „Cunoscut”.</p><div className="leaderboard">{leaderboardProfiles.map((p,i)=><div className="leader-row" key={p.id}><span className="leader-place">#{p.leaderboard_position||i+1}</span><PersonLink p={p}/><div className="rank-name"><b className="rank-name-line">{p.display_name} <RankBadge person={p}/><FounderBadge person={p}/><CofounderBadge person={p}/><SupporterBadge person={p}/><StaffBadge person={p}/></b><span>{p.city}</span></div><strong>{p.known_count||0}</strong></div>)}</div></section>
       :page==='search'?<section className="content-page"><div className="eyebrow">GĂSEȘTE PE CINEVA</div><h1>Căutare <span>conturi.</span></h1><div className="big-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nume, username Instagram sau oraș..."/></div><div className="search-results">{people.filter(p=>`${p.display_name} ${p.username} ${p.city}`.toLowerCase().includes(query.toLowerCase())).map(p=><div className="leader-row" key={p.id}><PersonLink p={p}/><div className="rank-name"><b>{p.display_name} <RankBadge person={p}/><FounderBadge person={p}/><CofounderBadge person={p}/><SupporterBadge person={p}/><StaffBadge person={p}/></b><span className="search-person-meta"><InstagramHandle username={p.username}/><span>· {p.city}</span></span><LeaderboardPosition person={p}/></div><button className="text-link" onClick={()=>openPublicProfile(p.username)}>Profil</button></div>)}</div></section>
       :page==='profile'?<section className="content-page"><div className="eyebrow">CONTUL TĂU</div><h1>Profilul <span>meu.</span></h1>{profile?<div className="my-profile">{imageOf(profile)?<img src={imageOf(profile)} alt=""/>:<div className="placeholder-avatar">{initials(profile.display_name)}</div>}<h2>{profile.display_name} <FounderBadge person={profile}/><CofounderBadge person={profile}/><SupporterBadge person={profile}/><StaffBadge person={profile}/></h2><p className="profile-instagram-meta"><InstagramHandle username={profile.username}/><span>· {profile.city}</span></p><div className="public-profile-stats"><div><strong>{profile.known_count||0}</strong><span>Cunoscut</span></div><div><strong>{profile.unknown_count||0}</strong><span>Necunoscut</span></div></div><LeaderboardPosition person={profile} className="profile-position"/><RankProgress person={profile}/>{hiddenDaysRemaining>0&&<div className="visibility-notice"><EyeOff size={17}/><div><strong>Sondajul tău este invizibil</strong><span>Mai este invizibil pentru încă {hiddenDaysRemaining} {hiddenDaysRemaining===1?'zi':'zile'}.</span></div></div>}<button className="primary-button" onClick={()=>setEditing(true)}>Editează profilul</button><button className="outline-button" onClick={()=>copyProfileLink(profile)}><Copy size={16}/> Copiază linkul</button><button className="outline-button" onClick={signOut}><LogOut size={16}/> Deconectare</button></div>:<p>Profil indisponibil.</p>}</section>
