@@ -5,7 +5,7 @@ import cityData from './cities-ro.json';
 import {
   Crown, Compass, Trophy, Search, UserRound, LogIn, LogOut, MapPin,
   Check, X, Menu, Sparkles, ShieldAlert, LoaderCircle, ChevronRight, Ban, EyeOff,
-  ArrowLeft, Copy, Shield, Users, Flag, RotateCcw, RefreshCw, Instagram, Swords
+  ArrowLeft, Copy, Shield, Users, Flag, RotateCcw, RefreshCw, Instagram, Swords, QrCode, Download
 } from 'lucide-react';
 import './styles.css';
 
@@ -91,6 +91,8 @@ function App() {
   const [page,setPage] = useState('discover');
   const [index,setIndex] = useState(0);
   const [query,setQuery] = useState('');
+  const [searchResults,setSearchResults] = useState([]);
+  const [searchLoading,setSearchLoading] = useState(false);
   const [authOpen,setAuthOpen] = useState(false);
   const [authMode,setAuthMode] = useState('signup');
   const [pendingVerificationEmail,setPendingVerificationEmail] = useState(()=>window.localStorage.getItem('hof_pending_verification_email')||'');
@@ -99,6 +101,7 @@ function App() {
   const [mobileMenu,setMobileMenu] = useState(false);
   const [editing,setEditing] = useState(false);
   const [publicProfile,setPublicProfile] = useState(null);
+  const [qrProfile,setQrProfile] = useState(null);
   const [forcedSurveyProfile,setForcedSurveyProfile] = useState(null);
   const [admin,setAdmin] = useState(false);
   const [owner,setOwner] = useState(false);
@@ -153,9 +156,42 @@ function App() {
   };
   const loadPeople = async () => {
     if (!supabase) return;
-    const {data,error} = await supabase.rpc('discover_profiles',{result_limit:40});
-    if (!error && data) setPeople(await withLeaderboardPositions(await withProfileControls(data)));
+    const {data,error} = await supabase.rpc('discover_profiles',{result_limit:10000});
+    if (!error && data) {
+      const randomized = [...data];
+      for (let i=randomized.length-1;i>0;i--) {
+        const j=Math.floor(Math.random()*(i+1));
+        [randomized[i],randomized[j]]=[randomized[j],randomized[i]];
+      }
+      setPeople(await withLeaderboardPositions(await withProfileControls(randomized)));
+    }
   };
+  useEffect(()=>{
+    if (page !== 'search' || !supabase) return;
+    const term=query.trim().replace(/^@/,'');
+    if (!term) { setSearchResults([]); setSearchLoading(false); return; }
+    let live=true;
+    setSearchLoading(true);
+    const timer=window.setTimeout(async()=>{
+      const pattern=`%${term}%`;
+      const results=await Promise.all(['display_name','username','city'].map(field=>
+        supabase.from('profiles').select('*').eq('profile_complete',true).ilike(field,pattern).limit(50)
+      ));
+      if (!live) return;
+      const failed=results.find(result=>result.error);
+      if (failed) {
+        setSearchResults([]);
+        notify(failed.error.message);
+      } else {
+        const unique=new Map();
+        results.flatMap(result=>result.data||[]).forEach(person=>unique.set(person.id,person));
+        const found=[...unique.values()].sort((a,b)=>a.display_name.localeCompare(b.display_name));
+        setSearchResults(await withLeaderboardPositions(await withProfileControls(found)));
+      }
+      if (live) setSearchLoading(false);
+    },250);
+    return ()=>{live=false;window.clearTimeout(timer);};
+  },[page,query]);
   const loadNextBattle = async () => {
     if (!supabase) { setBattlePair(null); setBattleLoading(false); return; }
     setBattleLoading(true);
@@ -432,11 +468,7 @@ setAdmin(isOwner || isStaff);
     e.preventDefault(); if(!supabase)return; setBusy(true);
     const f=new FormData(e.currentTarget);
     if(authMode==='forgot'){
-      const email=String(f.get('email')).trim();
-      const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
       setBusy(false);
-      if(error)notify(error.message);
-      else {setAuthOpen(false);setAuthMode('login');notify('Am trimis linkul de resetare. Verifică inboxul și folderul Spam.');}
       return;
     }
     if(authMode==='reset'){
@@ -544,9 +576,28 @@ setAdmin(isOwner || isStaff);
     else notify('Raportul a fost trimis administratorilor.');
   }
   async function copyProfileLink(p) {
-    const url=`${location.origin}/profile/${encodeURIComponent(p.username)}`;
+    setQrProfile(p);
+  }
+  async function copySharedProfileLink() {
+    if (!qrProfile) return;
+    const url=`${location.origin}/profile/${encodeURIComponent(qrProfile.username)}`;
     try { await navigator.clipboard.writeText(url); notify('Linkul profilului a fost copiat.'); }
     catch { notify('Nu am putut copia linkul.'); }
+  }
+  async function downloadProfileQr() {
+    if (!qrProfile) return;
+    const url=`${location.origin}/profile/${encodeURIComponent(qrProfile.username)}`;
+    const qrUrl=`https://api.qrserver.com/v1/create-qr-code/?size=640x640&format=png&data=${encodeURIComponent(url)}`;
+    try {
+      const response=await fetch(qrUrl);
+      if (!response.ok) throw new Error('QR download failed');
+      const objectUrl=URL.createObjectURL(await response.blob());
+      const anchor=document.createElement('a');
+      anchor.href=objectUrl;
+      anchor.download=`hall-of-fame-${qrProfile.username}-qr.png`;
+      anchor.click();
+      window.setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
+    } catch { notify('Nu am putut salva codul QR. Încearcă din nou.'); }
   }
   function openReportedSurvey(profileId) {
     const person = adminProfiles.find(p => p.id === profileId);
@@ -596,6 +647,11 @@ setAdmin(isOwner || isStaff);
     setBusy(true); const {error}=await supabase.rpc(fn,args); setBusy(false);
     if(error)notify(error.message); else {
       if (fn === 'reset_all_votes') { setVotedProfileIds([]); setIndex(0); }
+      if (fn === 'admin_reset_profile_votes') {
+        const { data, error: historyError } = await supabase.rpc('get_voted_profile_ids');
+        if (!historyError) setVotedProfileIds((data || []).map(row => row.target_profile));
+        setIndex(0);
+      }
       notify(success);await loadAdmin();await loadPeople();
     }
   }
@@ -740,9 +796,9 @@ setAdmin(isOwner || isStaff);
         </div></section>
       </>:page==='battles'?<section className="content-page battles-page"><div className="eyebrow"><Swords size={15}/> HALL OF FAME BATTLES</div><h1>Cine este <span>mai cunoscut?</span></h1><p>Alege persoana pe care o cunoști mai bine. Voturile Battles au scor separat de clasamentul principal. Fiecare persoană intră într-o singură pereche pe săptămână, iar voturile tuturor se adună la aceeași confruntare.</p>{battlePair?.length===2&&<button className="outline-button battle-share-button" onClick={copyBattleLink}><Copy size={15}/> Copiază linkul Battle</button>}{battleStatus.phase_ends_at&&<div className={`battle-cycle-banner ${battleStatus.phase==='results'?'results-phase':''}`}><strong>{battleStatus.phase==='results'?'Battles revine în':'Sondajele se încheie în'}</strong><span>{battleCountdownText(battleStatus.phase_ends_at,battleClockNow,battleStatus.phase!=='results')}</span></div>}{battleLoading?<div className="empty-state"><LoaderCircle className="spin" size={22}/> Se verifică Battles...</div>:battleStatus.is_closed?<div className="battle-closed"><h2>Battles este închis temporar</h2><p>{battleStatus.closed_message}</p>{battleStatus.closed_until&&<small>Se redeschide după {new Date(battleStatus.closed_until).toLocaleString('ro-RO')}.</small>}</div>:battleStatus.phase==='results'?<div className="battle-season-results"><h2>Clasamentul săptămânal Battles</h2>{battleLeaderboard.length?battleLeaderboard.map((entry,index)=><article className="battle-season-row" key={`${entry.profile_one}-${entry.profile_two}`}><span className="battle-season-place">#{index+1}</span><div className="battle-season-match"><div className="battle-season-side">{entry.profile_one_avatar?<img src={entry.profile_one_avatar} alt="" loading="lazy" decoding="async"/>:<div className="battle-season-avatar">{initials(entry.profile_one_name)}</div>}<div><b>{entry.profile_one_name}</b><span><InstagramHandle username={entry.profile_one_username}/> · {entry.profile_one_city}</span></div><strong>{entry.profile_one_votes}</strong></div><span className="battle-season-vs">VS</span><div className="battle-season-side">{entry.profile_two_avatar?<img src={entry.profile_two_avatar} alt="" loading="lazy" decoding="async"/>:<div className="battle-season-avatar">{initials(entry.profile_two_name)}</div>}<div><b>{entry.profile_two_name}</b><span><InstagramHandle username={entry.profile_two_username}/> · {entry.profile_two_city}</span></div><strong>{entry.profile_two_votes}</strong></div></div><span className="battle-season-total">{entry.total_votes} voturi</span></article>):<div className="empty-state">Săptămâna aceasta nu au fost votate confruntări.</div>}</div>:!session?<div className="battle-login"><p>Conectează-te ca să votezi în Battles.</p><button className="primary-button" onClick={()=>{setAuthMode('login');setAuthOpen(true);}}><LogIn size={15}/> Intră în cont</button></div>:battlePair?.length===2?<>{cannotVoteOwnBattle&&<div className="already-voted battle-self-notice">Nu poți vota confruntarea în care apare propriul profil.</div>}<div className="battle-pair"><BattleOption person={battlePair[0]} disabled={battleBusy||!!battleResults||cannotVoteOwnBattle} onVote={()=>castBattleVote(battlePair[0])}/><div className="battle-versus">VS</div><BattleOption person={battlePair[1]} disabled={battleBusy||!!battleResults||cannotVoteOwnBattle} onVote={()=>castBattleVote(battlePair[1])}/></div>{battleResults&&<div className="battle-results"><h2>Rezultatul confruntării</h2><div className="battle-score-row"><span>{battlePair[0].display_name}</span><strong>{battleResults.one}</strong></div><div className="battle-score-track"><div style={{width:`${battleTotal?Math.round(battleResults.one/battleTotal*100):0}%`}}/></div><div className="battle-score-row"><span>{battlePair[1].display_name}</span><strong>{battleResults.two}</strong></div><div className="battle-score-track"><div style={{width:`${battleTotal?Math.round(battleResults.two/battleTotal*100):0}%`}}/></div><p>{battleResults.one===battleResults.two?'Egalitate momentan.':`Conduce ${battleResults.one>battleResults.two?battlePair[0].display_name:battlePair[1].display_name}.`}</p><button className="primary-button" disabled={battleBusy} onClick={loadNextBattle}><Swords size={15}/> Următoarea confruntare</button></div>}</>:<div className="empty-state">Nu mai sunt confruntări disponibile momentan.</div>}</section>
       :page==='ranking'?<section className="content-page"><div className="eyebrow">HALL OF FAME</div><h1>Clasamentul <span>popularității.</span></h1><p>Persoanele cu cele mai multe voturi „Cunoscut”.</p><div className="leaderboard">{leaderboardProfiles.map((p,i)=><div className="leader-row" key={p.id}><span className="leader-place">#{p.leaderboard_position||i+1}</span><PersonLink p={p}/><div className="rank-name"><b className="rank-name-line">{p.display_name} <RankBadge person={p}/><FounderBadge person={p}/><CofounderBadge person={p}/><SupporterBadge person={p}/><StaffBadge person={p}/></b><span>{p.city}</span></div><strong>{p.known_count||0}</strong></div>)}</div></section>
-      :page==='search'?<section className="content-page"><div className="eyebrow">GĂSEȘTE PE CINEVA</div><h1>Căutare <span>conturi.</span></h1><div className="big-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nume, username Instagram sau oraș..."/></div><div className="search-results">{people.filter(p=>`${p.display_name} ${p.username} ${p.city}`.toLowerCase().includes(query.toLowerCase())).map(p=><div className="leader-row" key={p.id}><PersonLink p={p}/><div className="rank-name"><b>{p.display_name} <RankBadge person={p}/><FounderBadge person={p}/><CofounderBadge person={p}/><SupporterBadge person={p}/><StaffBadge person={p}/></b><span className="search-person-meta"><InstagramHandle username={p.username}/><span>· {p.city}</span></span><LeaderboardPosition person={p}/></div><button className="text-link" onClick={()=>openPublicProfile(p.username)}>Profil</button></div>)}</div></section>
-      :page==='profile'?<section className="content-page"><div className="eyebrow">CONTUL TĂU</div><h1>Profilul <span>meu.</span></h1>{profile?<div className="my-profile">{imageOf(profile)?<img src={imageOf(profile)} alt=""/>:<div className="placeholder-avatar">{initials(profile.display_name)}</div>}<h2>{profile.display_name} <FounderBadge person={profile}/><CofounderBadge person={profile}/><SupporterBadge person={profile}/><StaffBadge person={profile}/></h2><p className="profile-instagram-meta"><InstagramHandle username={profile.username}/><span>· {profile.city}</span></p><div className="public-profile-stats"><div><strong>{profile.known_count||0}</strong><span>Cunoscut</span></div><div><strong>{profile.unknown_count||0}</strong><span>Necunoscut</span></div></div><LeaderboardPosition person={profile} className="profile-position"/><RankProgress person={profile}/><button className="outline-button" onClick={()=>openBattleForProfile(profile)}><Swords size={16}/> Votează Battle</button>{hiddenDaysRemaining>0&&<div className="visibility-notice"><EyeOff size={17}/><div><strong>Sondajul tău este invizibil</strong><span>Mai este invizibil pentru încă {hiddenDaysRemaining} {hiddenDaysRemaining===1?'zi':'zile'}.</span></div></div>}<button className="primary-button" onClick={()=>setEditing(true)}>Editează profilul</button><button className="outline-button" onClick={()=>copyProfileLink(profile)}><Copy size={16}/> Copiază linkul</button><button className="outline-button" onClick={signOut}><LogOut size={16}/> Deconectare</button></div>:<p>Profil indisponibil.</p>}</section>
-      :page==='public-profile'?<section className="content-page"><button className="outline-button" onClick={()=>go('discover')}><ArrowLeft/> Înapoi</button>{profileLoading?<p>Se încarcă...</p>:publicProfile?<div className="my-profile public-profile-card">{imageOf(publicProfile)?<img src={imageOf(publicProfile)} alt=""/>:<div className="placeholder-avatar">{initials(publicProfile.display_name)}</div>}<h1>{publicProfile.display_name} <FounderBadge person={publicProfile}/><CofounderBadge person={publicProfile}/><SupporterBadge person={publicProfile}/><StaffBadge person={publicProfile}/></h1><p className="profile-instagram-meta"><InstagramHandle username={publicProfile.username}/><span>· {publicProfile.city}</span></p><div className="public-profile-stats"><div><strong>{publicProfile.known_count||0}</strong><span>Cunoscut</span></div><div><strong>{publicProfile.unknown_count||0}</strong><span>Necunoscut</span></div></div><LeaderboardPosition person={publicProfile} className="profile-position"/><RankProgress person={publicProfile}/><button className="outline-button" onClick={()=>openBattleForProfile(publicProfile)}><Swords size={16}/> Votează Battle</button><button className="primary-button" onClick={()=>openProfileSurvey(publicProfile)}><Check size={16}/> Votează sondajul</button><button className="outline-button" onClick={()=>copyProfileLink(publicProfile)}><Copy/> Copiază linkul</button></div>:<div className="empty-state">Profilul nu a fost găsit.</div>}</section>
+      :page==='search'?<section className="content-page"><div className="eyebrow">GĂSEȘTE PE CINEVA</div><h1>Căutare <span>conturi.</span></h1><div className="big-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nume, username Instagram sau oraș..."/></div><div className="search-results">{searchLoading?<div className="empty-state">Se caută conturi...</div>:searchResults.length?searchResults.map(p=><div className="leader-row" key={p.id}><PersonLink p={p}/><div className="rank-name"><b>{p.display_name} <RankBadge person={p}/><FounderBadge person={p}/><CofounderBadge person={p}/><SupporterBadge person={p}/><StaffBadge person={p}/></b><span className="search-person-meta"><InstagramHandle username={p.username}/><span>· {p.city}</span></span><LeaderboardPosition person={p}/></div><button className="text-link" onClick={()=>openPublicProfile(p.username)}>Profil</button></div>):query.trim()?<div className="empty-state">Nu am găsit conturi pentru această căutare.</div>:<div className="empty-state">Caută după nume, username sau oraș.</div>}</div></section>
+      :page==='profile'?<section className="content-page"><div className="eyebrow">CONTUL TĂU</div><h1>Profilul <span>meu.</span></h1>{profile?<div className="my-profile">{imageOf(profile)?<img src={imageOf(profile)} alt=""/>:<div className="placeholder-avatar">{initials(profile.display_name)}</div>}<h2>{profile.display_name} <FounderBadge person={profile}/><CofounderBadge person={profile}/><SupporterBadge person={profile}/><StaffBadge person={profile}/></h2><p className="profile-instagram-meta"><InstagramHandle username={profile.username}/><span>· {profile.city}</span></p><div className="public-profile-stats"><div><strong>{profile.known_count||0}</strong><span>Cunoscut</span></div><div><strong>{profile.unknown_count||0}</strong><span>Necunoscut</span></div></div><LeaderboardPosition person={profile} className="profile-position"/><RankProgress person={profile}/><button className="outline-button" onClick={()=>openBattleForProfile(profile)}><Swords size={16}/> Votează Battle</button>{hiddenDaysRemaining>0&&<div className="visibility-notice"><EyeOff size={17}/><div><strong>Sondajul tău este invizibil</strong><span>Mai este invizibil pentru încă {hiddenDaysRemaining} {hiddenDaysRemaining===1?'zi':'zile'}.</span></div></div>}<button className="primary-button" onClick={()=>setEditing(true)}>Editează profilul</button><button className="outline-button" onClick={()=>copyProfileLink(profile)}><QrCode size={16}/> Distribuie profilul</button><button className="outline-button" onClick={signOut}><LogOut size={16}/> Deconectare</button></div>:<p>Profil indisponibil.</p>}</section>
+      :page==='public-profile'?<section className="content-page"><button className="outline-button" onClick={()=>go('discover')}><ArrowLeft/> Înapoi</button>{profileLoading?<p>Se încarcă...</p>:publicProfile?<div className="my-profile public-profile-card">{imageOf(publicProfile)?<img src={imageOf(publicProfile)} alt=""/>:<div className="placeholder-avatar">{initials(publicProfile.display_name)}</div>}<h1>{publicProfile.display_name} <FounderBadge person={publicProfile}/><CofounderBadge person={publicProfile}/><SupporterBadge person={publicProfile}/><StaffBadge person={publicProfile}/></h1><p className="profile-instagram-meta"><InstagramHandle username={publicProfile.username}/><span>· {publicProfile.city}</span></p><div className="public-profile-stats"><div><strong>{publicProfile.known_count||0}</strong><span>Cunoscut</span></div><div><strong>{publicProfile.unknown_count||0}</strong><span>Necunoscut</span></div></div><LeaderboardPosition person={publicProfile} className="profile-position"/><RankProgress person={publicProfile}/><button className="outline-button" onClick={()=>openBattleForProfile(publicProfile)}><Swords size={16}/> Votează Battle</button><button className="primary-button" onClick={()=>openProfileSurvey(publicProfile)}><Check size={16}/> Votează sondajul</button><button className="outline-button" onClick={()=>copyProfileLink(publicProfile)}><QrCode size={16}/> Distribuie profilul</button></div>:<div className="empty-state">Profilul nu a fost găsit.</div>}</section>
       :page==='admin'?<section className="content-page admin-page">
         <div className="eyebrow"><Shield size={15}/> PANOU ADMINISTRATOR</div><h1>Admin <span>Panel.</span></h1>
         <div className="admin-tabs">{adminSections.map(([k,v])=><button className={adminTab===k?'active':''} onClick={()=>setAdminTab(k)}>{v}</button>)}</div>
@@ -755,7 +811,8 @@ setAdmin(isOwner || isStaff);
       :null}
     </main>
     <footer><div className="footer-brand"><img src="/hall-of-fame-logo.png" alt=""/> HALL OF FAME</div><span>© 2026 HALL OF FAME</span></footer>
-    {authOpen&&<div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><div className="auth-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setAuthOpen(false)}>×</button><div className="brand-mark large"><Crown/></div><h2>{authMode==='signup'?'Intră în Hall of Fame':authMode==='forgot'?'Ai uitat parola?':authMode==='reset'?'Alege o parolă nouă':'Bine ai revenit'}</h2><p>{authMode==='signup'?'Creează-ți contul și fă-te cunoscut.':authMode==='forgot'?'Introdu adresa contului și îți trimitem linkul de resetare.':authMode==='reset'?'Alege și confirmă parola nouă.':'Conectează-te la contul tău.'}</p><form onSubmit={authSubmit}>{authMode!=='reset'&&<label>Email<input name="email" type="email" required autoComplete="email"/></label>}{authMode!=='forgot'&&<label>{authMode==='reset'?'Parolă nouă':'Parolă'}<input name="password" type="password" required minLength="6" autoComplete={authMode==='reset'?'new-password':authMode==='signup'?'new-password':'current-password'}/></label>}{authMode==='reset'&&<label>Confirmă parola nouă<input name="password_confirmation" type="password" required minLength="6" autoComplete="new-password"/></label>}<button className="primary-button" disabled={busy}>{busy?<LoaderCircle className="spin"/>:authMode==='signup'?'Creează cont':authMode==='forgot'?'Trimite linkul':authMode==='reset'?'Schimbă parola':'Conectează-te'}</button></form>{authMode==='login'&&<button type="button" className="forgot-password" onClick={()=>setAuthMode('forgot')}>Ai uitat parola?</button>}{authMode==='signup'||authMode==='login'?<button className="switch-auth" onClick={()=>setAuthMode(authMode==='signup'?'login':'signup')}>{authMode==='signup'?'Ai deja cont? Conectează-te':'Nu ai cont? Înregistrează-te'}</button>:authMode==='forgot'?<button className="switch-auth" onClick={()=>setAuthMode('login')}>Înapoi la conectare</button>:null}</div></div>}
+    {authOpen&&<div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><div className="auth-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setAuthOpen(false)}>×</button><div className="brand-mark large"><Crown/></div><h2>{authMode==='signup'?'Intră în Hall of Fame':authMode==='forgot'?'Ai uitat parola?':authMode==='reset'?'Alege o parolă nouă':'Bine ai revenit'}</h2><p>{authMode==='signup'?'Creează-ți contul și fă-te cunoscut.':authMode==='forgot'?'Pentru resetarea parolei, contactează un membru staff.':authMode==='reset'?'Alege și confirmă parola nouă.':'Conectează-te la contul tău.'}</p>{authMode==='forgot'?<div className="forgot-staff-card"><div className="forgot-staff-icon"><Shield size={22}/></div><strong>Ai nevoie de ajutor?</strong><span>Contactează un membru staff pentru a-ți reseta parola.</span></div>:<form onSubmit={authSubmit}>{authMode!=='reset'&&<label>Email<input name="email" type="email" required autoComplete="email"/></label>}{authMode!=='forgot'&&<label>{authMode==='reset'?'Parolă nouă':'Parolă'}<input name="password" type="password" required minLength="6" autoComplete={authMode==='reset'?'new-password':authMode==='signup'?'new-password':'current-password'}/></label>}{authMode==='reset'&&<label>Confirmă parola nouă<input name="password_confirmation" type="password" required minLength="6" autoComplete="new-password"/></label>}<button className="primary-button" disabled={busy}>{busy?<LoaderCircle className="spin"/>:authMode==='signup'?'Creează cont':authMode==='forgot'?'Trimite linkul':authMode==='reset'?'Schimbă parola':'Conectează-te'}</button></form>}{authMode==='login'&&<button type="button" className="forgot-password" onClick={()=>setAuthMode('forgot')}>Ai uitat parola?</button>}{authMode==='signup'||authMode==='login'?<button className="switch-auth" onClick={()=>setAuthMode(authMode==='signup'?'login':'signup')}>{authMode==='signup'?'Ai deja cont? Conectează-te':'Nu ai cont? Înregistrează-te'}</button>:authMode==='forgot'?<button className="switch-auth" onClick={()=>setAuthMode('login')}>Înapoi la conectare</button>:null}</div></div>}
+    {qrProfile&&<div className="modal-backdrop" onClick={()=>setQrProfile(null)}><div className="share-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setQrProfile(null)}>×</button><div className="share-modal-icon"><QrCode size={22}/></div><h2>Distribuie profilul</h2><p>Scanează codul QR sau alege o opțiune de mai jos.</p><div className="profile-qr-image"><img src={`https://api.qrserver.com/v1/create-qr-code/?size=320x320&format=png&data=${encodeURIComponent(`${location.origin}/profile/${encodeURIComponent(qrProfile.username)}`)}`} alt={`Cod QR pentru profilul ${qrProfile.display_name}`}/></div><div className="share-modal-actions"><button className="primary-button" onClick={downloadProfileQr}><Download size={16}/> Salvează codul QR</button><button className="outline-button" onClick={copySharedProfileLink}><Copy size={16}/> Copiază linkul</button></div></div></div>}
     {notice&&<div className="toast">{notice}</div>}
     {session&&admin&&<button className="admin-fab" onClick={()=>go('admin')}><Shield size={17}/> Admin</button>}
     {session&&!banCheckComplete&&<div className="account-status-overlay"><div className="ban-checking"><LoaderCircle className="spin" size={24}/> Se verifică starea contului...</div></div>}
