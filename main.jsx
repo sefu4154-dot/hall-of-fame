@@ -398,7 +398,7 @@ setAdmin(isOwner || isStaff);
         getRecentlyResetProfiles()
       ]);
       if (!live) return;
-      if (!error) setVotedProfileIds((data || []).map(row => row.target_profile));
+      if (!error) setVotedProfileIds(current => [...new Set([...current, ...(data || []).map(row => row.target_profile)])]);
       if (resetQueue.signature && resetQueue.signature !== resetQueueSignature.current) {
         resetQueueSignature.current=resetQueue.signature;
         const resetIds=new Set(resetQueue.profiles.map(person=>person.id));
@@ -557,24 +557,42 @@ setAdmin(isOwner || isStaff);
     setBusy(false); if(error)notify(error.message); else {setProfile((await withLeaderboardPositions(await withProfileControls([data])))[0]);setEditing(false);notify('Profil actualizat!');loadPeople();}
   }
   async function vote(choice) {
-    if(!current)return;
-    if(!session){setAuthMode('signup');setAuthOpen(true);notify('Conectează-te pentru a vota.');return;}
-    setBusy(true);
-    const {error}=await supabase.rpc('cast_vote',{target_profile:current.id,vote_choice:choice,voter_token:''});
-    setBusy(false);
-    const voteErrorText = [error?.message, error?.details, error?.hint].filter(Boolean).join(' ').toLowerCase();
-    const duplicateVote = error?.code === '23505' || voteErrorText.includes('duplicate key') || voteErrorText.includes('votes_target_profile_voter_id_key');
-    if(duplicateVote) {
-      setVotedProfileIds(ids=>ids.includes(current.id)?ids:[...ids,current.id]);
-      notify('Nu poți vota de 2 ori.');
-      await loadPeople();
+    if (!current || busy) return;
+    if (!session) {
+      setAuthMode('signup');
+      setAuthOpen(true);
+      notify('Conectează-te pentru a vota.');
       return;
     }
-    if(error){notify(error.message);return;}
+
+    const profileId = current.id;
+    setBusy(true);
+    const { error } = await supabase.rpc('cast_vote', {
+      target_profile: profileId,
+      vote_choice: choice,
+      voter_token: ''
+    });
+    setBusy(false);
+
+    const voteErrorText = [error?.message, error?.details, error?.hint].filter(Boolean).join(' ').toLowerCase();
+    const duplicateVote = error?.code === '23505' || voteErrorText.includes('duplicate key') || voteErrorText.includes('votes_target_profile_voter_id_key');
+
+    if (duplicateVote) {
+      setVotedProfileIds(ids => ids.includes(profileId) ? ids : [...ids, profileId]);
+      notify('Ai votat deja această persoană. Trecem la următoarea.');
+      return;
+    }
+    if (error) {
+      notify(error.message);
+      return;
+    }
+
+    // Remove the voted profile from the visible queue immediately.
+    // Keeping the same index selects the next unseen profile without reshuffling
+    // the whole list or issuing another expensive discover_profiles request.
+    setVotedProfileIds(ids => ids.includes(profileId) ? ids : [...ids, profileId]);
     setForcedSurveyProfile(null);
-    setVotedProfileIds(ids=>ids.includes(current.id)?ids:[...ids,current.id]);
     notify('Vot înregistrat!');
-    await loadPeople();
   }
   async function castBattleVote(person) {
     if (!session) {
