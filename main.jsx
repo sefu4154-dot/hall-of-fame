@@ -53,6 +53,7 @@ function BattleOption({ person, disabled, onVote }) {
   return <button className="battle-option" disabled={disabled} onClick={onVote}>
     {image ? <img src={image} alt={person.display_name} loading="lazy" decoding="async"/> : <div className="battle-avatar">{initials(person?.display_name)}</div>}
     <span className="battle-person-name">{person.display_name}</span>
+    <InstagramHandle username={person.username}/>
     <span className="battle-person-city"><MapPin size={13}/>{person.city}</span>
     <span className="battle-person-badges"><RankBadge person={person}/><FounderBadge person={person}/><CofounderBadge person={person}/><SupporterBadge person={person}/><StaffBadge person={person}/></span>
     <span className="battle-vote-label">Votează această persoană</span>
