@@ -812,6 +812,7 @@ setAdmin(isOwner || isStaff);
     const { error } = await supabase.rpc('admin_set_staff', { p_user_id: userId, p_is_staff: enabled });
     setBusy(false);
     if (error) { notify(error.message); return; }
+    await supabase.rpc('hof_admin_log_activity',{p_action:enabled?'staff_granted':'staff_removed',p_target_id:userId,p_details:{is_staff:enabled}});
     await loadAdmin();
     await loadPeople();
     if (profile?.id === userId) setProfile(current => current ? { ...current, is_staff: enabled } : current);
