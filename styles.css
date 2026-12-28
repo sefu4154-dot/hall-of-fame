@@ -516,3 +516,17 @@ footer { justify-content: space-between; }
 .clan-notice{margin:18px 0;padding:15px 17px;border:1px solid rgba(234,179,8,.35);border-radius:12px;background:rgba(234,179,8,.08);color:var(--text)}
 .clan-notice.clan-active{border-color:rgba(34,197,94,.35);background:rgba(34,197,94,.08)}
 @media(max-width:600px){.clan-card{align-items:flex-start;flex-wrap:wrap}.clan-card>img{width:54px;height:54px}.clan-card>.primary-button{width:100%}}
+
+
+/* Clan create form: explicit, visible input fields and profile-style file picker */
+.clan-create-form{width:100%;max-width:560px;gap:18px}
+.clan-create-form label{display:grid;gap:9px;color:#e5e1ed;font-size:13px;font-weight:650}
+.clan-create-form .clan-field{display:block;width:100%;min-height:48px;padding:13px 15px!important;border:1px solid #ffffff2b!important;border-radius:11px!important;background:#151420!important;color:#fff!important;font:inherit;outline:none;box-shadow:inset 0 1px 2px #0004}
+.clan-create-form .clan-field::placeholder{color:#898397}
+.clan-create-form .clan-field:focus{border-color:#a78bfa!important;box-shadow:0 0 0 3px #a78bfa22}
+.clan-create-form .clan-description-field{min-height:116px;resize:vertical}
+.clan-file-picker{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:54px;padding:9px 12px;border:1px solid #ffffff2b;border-radius:11px;background:#151420}
+.clan-file-input{position:absolute;width:1px!important;height:1px!important;opacity:0;overflow:hidden;pointer-events:none}
+.clan-file-action{display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;border-radius:8px;background:#a78bfa;color:#100d19;font-weight:750;cursor:pointer}
+.clan-file-picker:focus-within{border-color:#a78bfa}
+.clan-file-name{color:#aaa4b7;font-size:12px;overflow-wrap:anywhere}
