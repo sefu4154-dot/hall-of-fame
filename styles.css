@@ -541,3 +541,13 @@ footer { justify-content: space-between; }
 .clan-invitation img{width:42px;height:42px;object-fit:cover;border-radius:10px}
 .clan-invitation button{flex-shrink:0}
 @media(max-width:600px){.clan-invitation{flex-wrap:wrap}.clan-invitation>div{min-width:calc(100% - 60px)}.clan-invitation button{flex:1}}
+
+
+.clan-manage-box{margin:18px 0;padding:18px;border:1px solid var(--border-color,rgba(255,255,255,.14));border-radius:14px;background:var(--card-bg,rgba(255,255,255,.025))}
+.clan-manage-box h3{margin:0 0 12px}
+.clan-private-toggle{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
+.clan-private-toggle input{width:18px;height:18px;accent-color:currentColor}
+.clan-manage-box>p{margin:8px 0 18px;color:var(--muted,#999);font-size:13px}
+.clan-member-manage{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--border-color,rgba(255,255,255,.1))}
+.clan-member-manage span{overflow-wrap:anywhere}
+.clan-member-manage .danger-button{flex-shrink:0}
