@@ -1,4 +1,5 @@
 -- Clan system for HALL OF FAME (preview)
+create table if not exists public.clan_creation_cooldowns(user_id uuid primary key references auth.users(id) on delete cascade,last_created_at timestamptz not null default now());
 create table if not exists public.clans (
  id uuid primary key default gen_random_uuid(),
  name text not null,
@@ -36,10 +37,11 @@ begin
  if length(trim(coalesce(p_name,''))) not between 3 and 24 then raise exception 'Numele clanului trebuie să aibă 3-24 caractere.'; end if;
  if upper(trim(coalesce(p_tag,''))) !~ '^[A-Z0-9]{3}$' then raise exception 'Tagul trebuie să aibă exact 3 litere sau cifre.'; end if;
  if exists(select 1 from public.clan_members where user_id=auth.uid()) then raise exception 'Ești deja într-un clan.'; end if;
- select max(created_at) into v_last from public.clans where leader_id=auth.uid();
+ select last_created_at into v_last from public.clan_creation_cooldowns where user_id=auth.uid() for update;
  if v_last is not null and v_last > now()-interval '7 days' then raise exception 'Poți crea alt clan după 7 zile de la ultima creare.'; end if;
  insert into public.clans(name,tag,description,logo_url,leader_id) values(trim(p_name),upper(trim(p_tag)),left(trim(coalesce(p_description,'')),500),nullif(trim(coalesce(p_logo_url,'')),''),auth.uid()) returning * into v_clan;
  insert into public.clan_members(clan_id,user_id,role) values(v_clan.id,auth.uid(),'leader');
+ insert into public.clan_creation_cooldowns(user_id,last_created_at) values(auth.uid(),now()) on conflict(user_id) do update set last_created_at=excluded.last_created_at;
  return v_clan;
 end $$;
 
@@ -90,5 +92,36 @@ begin
  delete from public.clans where id=p_clan_id;
  if not found then raise exception 'Clanul nu a fost găsit.'; end if;
 end $$;
+
+create or replace function public.hof_clan_member_notice()
+returns trigger language plpgsql security definer set search_path=public,auth as $
+declare v_clan uuid; v_count integer; v_name text; v_title text; v_body text; v_user uuid;
+begin
+ v_clan:=coalesce(new.clan_id,old.clan_id);
+ select c.name,count(m.user_id)::integer into v_name,v_count from public.clans c left join public.clan_members m on m.clan_id=c.id where c.id=v_clan group by c.name;
+ if v_name is null then return coalesce(new,old); end if;
+ if tg_op='INSERT' and v_count>=5 then
+  v_title:='Panoul clanului a fost activat';
+  v_body:='Clanul "'||v_name||'" a ajuns la minimum 5 membri. Panoul de administrare este acum activ.';
+ elsif v_count<5 then
+  v_title:='Clanul tău are nevoie de membri';
+  v_body:='Clanul "'||v_name||'" mai are nevoie de '||(5-v_count)||' membri pentru activarea panoului de administrare.';
+ else return coalesce(new,old);
+ end if;
+ for v_user in select user_id from public.clan_members where clan_id=v_clan loop
+  insert into public.hof_notifications(user_id,title,body,kind) values(v_user,v_title,v_body,'clan');
+ end loop;
+ return coalesce(new,old);
+end $;
+drop trigger if exists hof_clan_member_notification on public.clan_members;
+create trigger hof_clan_member_notification after insert or delete on public.clan_members for each row execute function public.hof_clan_member_notice();
+
+revoke all on function public.hof_clan_create(text,text,text,text) from public,anon;
+revoke all on function public.hof_clan_join(uuid) from public,anon;
+revoke all on function public.hof_clan_leave() from public,anon;
+revoke all on function public.hof_clan_rename(text) from public,anon;
+revoke all on function public.hof_clan_admin_list() from public,anon;
+revoke all on function public.hof_clan_admin_delete(uuid) from public,anon;
+
 grant select on public.clans,public.clan_members to anon,authenticated;
 grant execute on function public.hof_clan_create(text,text,text,text),public.hof_clan_join(uuid),public.hof_clan_leave(),public.hof_clan_rename(text),public.hof_clan_admin_list(),public.hof_clan_admin_delete(uuid) to authenticated;
