@@ -518,7 +518,7 @@ setAdmin(isOwner || isStaff);
         setBattleTargetProfileId(params.get('profile'));
         setPublicProfile(null);setPage('battles');
       }
-      else if(location.pathname==='/'){setPublicProfile(null);setPage('discover');}
+      else if(location.pathname==='/'){const params=new URLSearchParams(location.search);setPublicProfile(null);setPage(params.get('page')==='tournaments'?'tournaments':'discover');}
     };
     route(); window.addEventListener('popstate',route); return ()=>window.removeEventListener('popstate',route);
   },[]);
