@@ -89,7 +89,7 @@ function App() {
   const [battleCloseMessage,setBattleCloseMessage] = useState('');
   const [votedProfileIds,setVotedProfileIds] = useState([]);
   const [voteHistoryLoaded,setVoteHistoryLoaded] = useState(false);
-  const [page,setPage] = useState('discover');
+  const [page,setPage] = useState(()=>new URLSearchParams(window.location.search).get('page')==='tournaments'?'tournaments':'discover');
   const [index,setIndex] = useState(0);
   const [query,setQuery] = useState('');
   const [searchResults,setSearchResults] = useState([]);
@@ -611,7 +611,7 @@ setAdmin(isOwner || isStaff);
   async function joinTournament(id){if(!session){setAuthMode('login');setAuthOpen(true);notify('Conectează-te pentru a te înscrie.');return;}setTournamentBusy(true);const {error}=await supabase.rpc('hof_tournament_join',{p_tournament_id:id});setTournamentBusy(false);if(error){notify(error.message);return;}await loadTournaments();notify('Te-ai înscris în turneu!');}
   async function voteTournamentMatch(match,profileId){if(!session){setAuthMode('login');setAuthOpen(true);notify('Conectează-te pentru a vota.');return;}setTournamentBusy(true);const {error}=await supabase.rpc('hof_tournament_vote',{p_match_id:match.id,p_selected_profile:profileId});setTournamentBusy(false);if(error){notify(error.message);return;}await loadTournaments();notify('Vot înregistrat!');}
   async function closeTournament(id){if(!canManageStaff)return;const reason=window.prompt('Motivul închiderii turneului:','Închis temporar de administrator.');if(reason===null)return;setTournamentBusy(true);const {error}=await supabase.rpc('hof_tournament_admin_close',{p_tournament_id:id,p_reason:reason});setTournamentBusy(false);if(error){notify(error.message);return;}await loadTournaments();notify('Turneul a fost închis. Sistemul va porni altul automat.');}
-  async function shareTournament(id){const url=location.origin+'/tournaments?tournament='+encodeURIComponent(id);try{await navigator.clipboard.writeText(url);notify('Linkul turneului a fost copiat.');}catch{notify('Nu am putut copia linkul.');}}
+  async function shareTournament(id){const url=location.origin+'/?page=tournaments&tournament='+encodeURIComponent(id);try{await navigator.clipboard.writeText(url);notify('Linkul turneului a fost copiat.');}catch{notify('Nu am putut copia linkul.');}}
   async function castBattleVote(person) {
     if (!session) {
       setAuthMode('login');
