@@ -100,7 +100,7 @@ function App() {
   const [clanInviteResults,setClanInviteResults]=useState([]);
   const [clanLinkCode,setClanLinkCode]=useState(()=>new URLSearchParams(window.location.search).get('invite')||'');
   const [clanMode,setClanMode]=useState('home');
-  const [selectedClanId,setSelectedClanId]=useState(null);
+  const [selectedClanId,setSelectedClanId]=useState(()=>new URLSearchParams(window.location.search).get('clan')||null);
 
   const [tournamentLoading,setTournamentLoading]=useState(false);
   const [tournamentBusy,setTournamentBusy]=useState(false);
