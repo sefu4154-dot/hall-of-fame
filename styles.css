@@ -477,3 +477,21 @@ footer { justify-content: space-between; }
   .tournament-vote-actions{gap:6px}
   .tournament-vote-actions button{min-width:100%;font-size:10px}
 }
+
+
+/* Site-wide tournament announcements */
+.tournament-global-alert{position:sticky;top:8px;z-index:20;display:flex;align-items:center;gap:14px;width:min(100%,1080px);margin:14px auto 0;padding:14px 16px;border:1px solid #a78bfa70;border-radius:15px;background:linear-gradient(110deg,#211735f5,#15121ff5 72%);box-shadow:0 12px 42px #0009,0 0 28px #a78bfa18;backdrop-filter:blur(16px);animation:tournamentAlertIn .35s ease-out}
+.tournament-global-alert.alert-active{border-color:#a78bfa99;background:linear-gradient(110deg,#291b45f7,#171321f7 72%)}
+.tournament-global-alert.alert-results{border-color:#e4c47788}
+.tournament-alert-icon{width:42px;height:42px;display:grid;place-items:center;flex-shrink:0;border-radius:12px;background:#a78bfa20;color:#c9b5ff}
+.alert-results .tournament-alert-icon{background:#e4c4771b;color:#f0d48b}
+.tournament-alert-copy{display:grid;gap:4px;flex:1;min-width:0}
+.tournament-alert-copy strong{font:800 11px 'Space Grotesk';letter-spacing:1px;color:#d4c2ff}
+.alert-results .tournament-alert-copy strong{color:#f0d48b}
+.tournament-alert-copy span{font-size:12px;line-height:1.45;color:#e4dfef}
+.tournament-alert-action{display:inline-flex;align-items:center;gap:5px;flex-shrink:0;border:1px solid #a78bfa66;border-radius:9px;padding:10px 12px;background:#a78bfa1b;color:#d8c8ff;font-size:10px;font-weight:800;letter-spacing:.5px}
+.tournament-alert-action:hover{background:#a78bfa35}
+.tournament-alert-close{display:grid;place-items:center;flex-shrink:0;width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:#aaa2ba}
+.tournament-alert-close:hover{background:#ffffff12;color:white}
+@keyframes tournamentAlertIn{from{opacity:0;transform:translateY(-9px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:650px){.tournament-global-alert{top:4px;gap:9px;margin:9px 0 0;padding:11px}.tournament-alert-icon{width:35px;height:35px}.tournament-alert-copy strong{font-size:9px}.tournament-alert-copy span{font-size:10px}.tournament-alert-action{padding:9px 8px;font-size:9px}.tournament-alert-close{width:25px;height:25px}}
