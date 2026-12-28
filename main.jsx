@@ -172,7 +172,7 @@ function App() {
     const { data, error: profileError } = await supabase.from('profiles').select('*').in('id',ids).eq('profile_complete',true);
     if (profileError || !data) return { profiles: [], signature: '' };
     const byId=new Map(data.map(person=>[person.id,person]));
-    const profiles=resetRows.map(row=>byId.get(row.profile_id)).filter(Boolean);
+    const profiles=resetRows.map(row=>byId.get(row.profile_id)).filter(person=>person?.survey_opt_in===true);
     const signature=resetRows.map(row=>`${row.profile_id}:${row.reset_at}`).join('|');
     return { profiles: await withLeaderboardPositions(await withProfileControls(profiles)), signature };
   };
@@ -611,7 +611,7 @@ setAdmin(isOwner || isStaff);
       display_name:f.get('display_name').trim(),username:f.get('username').trim().toLowerCase(),
       city:f.get('city').trim(),avatar_url:avatar,profile_theme:f.get('profile_theme')||'midnight',profile_accent:f.get('profile_accent')||'violet',profile_complete:true
     }).eq('id',session.user.id).select().single();
-    setBusy(false); if(error)notify(error.message); else {setProfile((await withLeaderboardPositions(await withProfileControls([data])))[0]);setEditing(false);notify('Profil actualizat!');loadPeople();}
+    setBusy(false); if(error)notify(error.message); else {setProfile((await withLeaderboardPositions(await withProfileControls([data])))[0]);if(data.profile_complete&&data.survey_opt_in===null)setSurveyChoiceOpen(true);setEditing(false);notify('Profil actualizat!');loadPeople();}
   }
   async function vote(choice) {
     if (!current || busy) return;
