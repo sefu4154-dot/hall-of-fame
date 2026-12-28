@@ -91,6 +91,7 @@ function App() {
   const [tournamentClockNow,setTournamentClockNow]=useState(Date.now());
   const [tournamentAnnouncement,setTournamentAnnouncement]=useState(null);
   const tournamentAnnouncementSnapshot=useRef(null);
+  const lastTournamentReminderAt=useRef(0);
   const [battlePair,setBattlePair] = useState(null);
   const [battleRequestedPair,setBattleRequestedPair] = useState(null);
   const [battleTargetProfileId,setBattleTargetProfileId] = useState(null);
@@ -505,12 +506,32 @@ setAdmin(isOwner || isStaff);
         const previous=tournamentAnnouncementSnapshot.current;
         const snapshot={id:current.id,status:current.status,round:Number(current.current_round||0)};
         tournamentAnnouncementSnapshot.current=snapshot;
+
+        // During registration, keep inviting people who have not joined yet.
+        // Reminders rotate every 60 seconds and stop as soon as the user joins.
+        if(snapshot.status==='registration'){
+          if(current.my_registered){
+            setTournamentAnnouncement(existing=>existing?.kind==='registration'?null:existing);
+            return;
+          }
+          if(Date.now()-lastTournamentReminderAt.current>=60000){
+            const reminders=[
+              'Locurile sunt limitate la 32 de participanți. Rezervă-ți locul și intră în competiție!',
+              'Nu rămâne doar spectator! Înscrie-te acum și luptă pentru insigna turneului.',
+              'Înscrierile sunt deschise. Durează doar un moment să-ți rezervi locul!'
+            ];
+            const reminderIndex=Math.floor(Date.now()/60000)%reminders.length;
+            setTournamentAnnouncement({title:'ȚI-AI REZERVAT LOCUL ÎN TURNEU?',message:reminders[reminderIndex],kind:'registration',id:snapshot.id,stamp:Date.now()});
+            lastTournamentReminderAt.current=Date.now();
+          }
+          return;
+        }
+
         if(!previous)return;
         let announcement=null;
         if(previous.id!==snapshot.id){
           announcement={title:'UN NOU TURNEU HALL OF FAME',message:'Preînscrierile sunt deschise! Intră să vezi turneul și să te înscrii.',kind:'registration'};
         }else if(previous.status!==snapshot.status){
-          if(snapshot.status==='registration')announcement={title:'PREÎNSCRIERI DESCHISE',message:'Un nou turneu Hall of Fame este în preînscriere. Înscrie-te acum!',kind:'registration'};
           if(snapshot.status==='active')announcement={title:'A ÎNCEPUT TURNEUL!',message:'Confruntările sunt live. Intră și votează favoriții!',kind:'active'};
           if(snapshot.status==='results')announcement={title:'TURNEU ÎNCHEIAT',message:'Rezultatele turneului sunt disponibile. Vezi cine a câștigat!',kind:'results'};
         }else if(snapshot.status==='active' && snapshot.round>previous.round){
@@ -953,7 +974,7 @@ setAdmin(isOwner || isStaff);
       </div>
     </header>
     {mobileMenu&&<div className="mobile-nav"><button onClick={()=>go('discover')}>Descoperă</button><button onClick={()=>go('tournaments')}>Turnee</button><button onClick={()=>go('ranking')}>Clasament</button><button onClick={()=>go('search')}>Căutare</button></div>}
-    {tournamentAnnouncement&&<aside className={'tournament-global-alert alert-'+tournamentAnnouncement.kind} role="status" aria-live="polite"><div className="tournament-alert-icon"><Trophy size={20}/></div><div className="tournament-alert-copy"><strong>{tournamentAnnouncement.title}</strong><span>{tournamentAnnouncement.message}</span></div><button className="tournament-alert-action" onClick={()=>{go('tournaments');setTournamentAnnouncement(null);}}>VEZI TURNEUL <ChevronRight size={15}/></button><button className="tournament-alert-close" aria-label="Închide notificarea" onClick={()=>setTournamentAnnouncement(null)}><X size={17}/></button></aside>}
+    {tournamentAnnouncement&&<aside className={'tournament-global-alert alert-'+tournamentAnnouncement.kind} role="status" aria-live="polite"><div className="tournament-alert-icon"><Trophy size={20}/></div><div className="tournament-alert-copy"><strong>{tournamentAnnouncement.title}</strong><span>{tournamentAnnouncement.message}</span></div><button className="tournament-alert-action" onClick={()=>{go('tournaments');setTournamentAnnouncement(null);}}>{tournamentAnnouncement.kind==='registration'?'ÎNSCRIE-TE ACUM':'VEZI TURNEUL'} <ChevronRight size={15}/></button><button className="tournament-alert-close" aria-label="Închide notificarea" onClick={()=>setTournamentAnnouncement(null)}><X size={17}/></button></aside>}
     <main>
       {!configured&&<div className="setup-banner">Configurează Supabase pentru conturi și date reale.</div>}
       {pendingVerificationEmail ? <section className="content-page verification-page"><div className="eyebrow">VERIFICARE EMAIL</div><h1>Verifică <span>emailul.</span></h1><p>Am trimis un link de confirmare la <strong>{pendingVerificationEmail}</strong>. Verifică inboxul și folderul Spam/Junk, apoi deschide linkul din mesaj pentru a continua.</p><button className="primary-button" onClick={()=>{window.localStorage.removeItem("hof_pending_verification_email");setPendingVerificationEmail("");setAuthMode("login");setAuthOpen(true);}}>Înapoi la conectare</button></section> : needsProfile?<section className="profile-setup"><div className="eyebrow">BINE AI VENIT ÎN COMUNITATE</div><h1>Construiește-ți <span>profilul.</span></h1><p>Completează toate câmpurile pentru a apărea în Hall of Fame.</p>
