@@ -593,3 +593,15 @@ footer { justify-content: space-between; }
 .clan-detail-members h3 span{margin-left:auto;color:#aaa5b8;font-size:12px}
 .clan-detail-join{display:flex;justify-content:center;margin-top:18px}
 @media(max-width:640px){.clan-choice-grid{grid-template-columns:1fr;gap:12px}.clan-choice-card{min-height:155px;padding:20px}.clan-action-panel,.clan-detail-screen{padding:14px}.clash-clan-hero{padding:15px;gap:13px}.clash-clan-hero>img,.clash-clan-emblem{width:68px;height:68px;flex-basis:68px}.clash-clan-hero h2{font-size:21px}.clan-detail-roles{grid-template-columns:1fr}.clash-clan-list-card{align-items:flex-start}.clash-clan-list-card>.outline-button{width:100%;justify-content:center}}
+
+
+/* Clan logos stay square in cards; prevent generic clan-card flex rules stretching them */
+.clash-clan-list-card .clash-clan-mini{flex:0 0 58px!important;width:58px!important;height:58px!important;min-width:58px;max-width:58px;aspect-ratio:1/1;border-radius:14px;overflow:hidden}
+.clash-clan-list-card .clash-clan-mini img{display:block;width:100%!important;height:100%!important;max-width:none;aspect-ratio:1/1;object-fit:cover;border-radius:14px}
+.clan-detail-share{display:flex;justify-content:flex-end;margin:0 0 14px}
+.clan-ranking-subtitle{margin:-5px 0 14px;color:var(--muted,#aaa);font-size:13px}
+.clan-choice-rank{background:linear-gradient(135deg,#9a682a,#49301e 85%)}
+.clan-ranking-card{gap:13px}
+.clan-ranking-position{flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#ffffff16;color:#f5d28a;font-weight:850}
+.clan-ranking-card .clash-clan-mini{flex-basis:54px!important;width:54px!important;height:54px!important;min-width:54px}
+@media(max-width:600px){.clan-detail-share{justify-content:flex-start}.clan-ranking-card{align-items:center}}
