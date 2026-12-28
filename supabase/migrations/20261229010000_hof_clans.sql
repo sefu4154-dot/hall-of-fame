@@ -111,7 +111,7 @@ begin
  for v_user in select user_id from public.clan_members where clan_id=v_clan loop
   insert into public.hof_notifications(user_id,title,body,kind) values(v_user,v_title,v_body,'clan');
  end loop;
- return coalesce(new,old);
+ if tg_op='DELETE' then return old; else return new; end if;
 end $;
 drop trigger if exists hof_clan_member_notification on public.clan_members;
 create trigger hof_clan_member_notification after insert or delete on public.clan_members for each row execute function public.hof_clan_member_notice();
@@ -125,3 +125,7 @@ revoke all on function public.hof_clan_admin_delete(uuid) from public,anon;
 
 grant select on public.clans,public.clan_members to anon,authenticated;
 grant execute on function public.hof_clan_create(text,text,text,text),public.hof_clan_join(uuid),public.hof_clan_leave(),public.hof_clan_rename(text),public.hof_clan_admin_list(),public.hof_clan_admin_delete(uuid) to authenticated;
+
+
+-- Refresh PostgREST's function and table metadata after migration.
+notify pgrst, 'reload schema';
