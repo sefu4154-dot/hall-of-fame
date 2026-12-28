@@ -530,3 +530,14 @@ footer { justify-content: space-between; }
 .clan-file-action{display:inline-flex;align-items:center;justify-content:center;padding:10px 15px;border-radius:8px;background:#a78bfa;color:#100d19;font-weight:750;cursor:pointer}
 .clan-file-picker:focus-within{border-color:#a78bfa}
 .clan-file-name{color:#aaa4b7;font-size:12px;overflow-wrap:anywhere}
+
+
+.clan-invite-box,.clan-invitation-panel{margin:18px 0;padding:18px;border:1px solid var(--border-color,rgba(255,255,255,.14));border-radius:14px;background:var(--card-bg,rgba(255,255,255,.025))}
+.clan-invite-box h3,.clan-invitation-panel h2{margin:0 0 8px}
+.clan-invite-box p{margin:0 0 12px;color:var(--muted,#999);font-size:13px}
+.clan-invite-result,.clan-invitation{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border-color,rgba(255,255,255,.1))}
+.clan-invite-result>span,.clan-invitation>div{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.clan-invite-result small,.clan-invitation small{color:var(--muted,#999);font-size:12px}
+.clan-invitation img{width:42px;height:42px;object-fit:cover;border-radius:10px}
+.clan-invitation button{flex-shrink:0}
+@media(max-width:600px){.clan-invitation{flex-wrap:wrap}.clan-invitation>div{min-width:calc(100% - 60px)}.clan-invitation button{flex:1}}
