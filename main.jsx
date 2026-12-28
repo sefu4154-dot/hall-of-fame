@@ -749,6 +749,7 @@ setAdmin(isOwner || isStaff);
     window.scrollTo(0,0);
   }
   async function openProfileSurvey(person) {
+    if(person.survey_opt_in!==true){notify('Această persoană nu a activat participarea la sondaje.');return;}
     if (!session) {
       setAuthMode('login');
       setAuthOpen(true);
