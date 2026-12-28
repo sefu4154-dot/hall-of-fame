@@ -605,3 +605,5 @@ footer { justify-content: space-between; }
 .clan-ranking-position{flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#ffffff16;color:#f5d28a;font-weight:850}
 .clan-ranking-card .clash-clan-mini{flex-basis:54px!important;width:54px!important;height:54px!important;min-width:54px}
 @media(max-width:600px){.clan-detail-share{justify-content:flex-start}.clan-ranking-card{align-items:center}}
+
+.clan-ranking-votes{display:block;margin:4px 0;color:#f4cf79;font-size:15px;font-weight:850}.clan-ranking-card .clash-clan-card-copy small{display:block;margin-top:3px}
