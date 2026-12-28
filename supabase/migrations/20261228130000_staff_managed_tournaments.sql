@@ -74,7 +74,7 @@ create or replace function public.hof_tournament_create(
 returns uuid
 language plpgsql
 security definer
-set search_path to 'public', 'auth'
+set search_path to ''
 as $function$
 declare
  v_tournament_id uuid;
