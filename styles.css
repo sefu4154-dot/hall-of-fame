@@ -99,3 +99,7 @@ footer { justify-content: space-between; }
 @media(max-width:600px){.achievement-badge{font-size:8px;padding:4px 6px}.ranking-switch button{flex:1}}
 
 .verified-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border:1px solid #60a5fa99;border-radius:999px;background:#2563eb22;color:#93c5fd;font:800 9px 'DM Sans',sans-serif;letter-spacing:.35px;vertical-align:middle;white-space:nowrap}.rank-avatar-image{width:38px;height:38px;border-radius:50%;object-fit:cover;display:block;}
+
+/* Restored community grades and discreet Instagram-style verification */
+.verified-check{display:inline-grid;place-items:center;width:18px;height:18px;margin-left:5px;border-radius:50%;background:#2584ed;color:#fff;vertical-align:middle;box-shadow:0 0 0 2px #11111b}
+.verified-check svg{stroke-width:3}
