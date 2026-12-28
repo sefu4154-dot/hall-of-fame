@@ -99,7 +99,7 @@ declare v_clan uuid; v_count integer; v_name text; v_title text; v_body text; v_
 begin
  v_clan:=coalesce(new.clan_id,old.clan_id);
  select c.name,count(m.user_id)::integer into v_name,v_count from public.clans c left join public.clan_members m on m.clan_id=c.id where c.id=v_clan group by c.name;
- if v_name is null then return coalesce(new,old); end if;
+ if v_name is null then if tg_op='DELETE' then return old; else return new; end if; end if;
  if tg_op='INSERT' and v_count>=5 then
   v_title:='Panoul clanului a fost activat';
   v_body:='Clanul "'||v_name||'" a ajuns la minimum 5 membri. Panoul de administrare este acum activ.';
