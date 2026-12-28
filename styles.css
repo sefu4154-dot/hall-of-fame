@@ -607,3 +607,5 @@ footer { justify-content: space-between; }
 @media(max-width:600px){.clan-detail-share{justify-content:flex-start}.clan-ranking-card{align-items:center}}
 
 .clan-ranking-votes{display:block;margin:4px 0;color:#f4cf79;font-size:15px;font-weight:850}.clan-ranking-card .clash-clan-card-copy small{display:block;margin-top:3px}
+
+.clan-owner-actions{display:grid;gap:12px;margin-top:18px;padding:17px;border:1px solid #ffffff18;border-radius:14px;background:#ffffff06}.clan-owner-actions h3,.clan-owner-actions p{margin:0}.clan-owner-actions p{color:#aaa5b8;font-size:13px}.clan-owner-actions .danger-button{justify-self:start}
