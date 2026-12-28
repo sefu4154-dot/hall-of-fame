@@ -42,7 +42,7 @@ function SupporterBadge({ person }) {
   return person?.is_supporter ? <span className="supporter-badge"><Sparkles size={10}/>SUSȚINĂTOR</span> : null;
 }
 function TournamentAwardBadge({ badgeName }) {
-  return badgeName ? <span className="tournament-award-profile-badge">{badgeName}</span> : null;
+  return badgeName ? <span className="rank-badge rank-known"><span className="rank-dot"/>{badgeName}</span> : null;
 }
 function InstagramHandle({ username }) {
   return <span className="instagram-handle"><span className="instagram-icon"><Instagram size={11}/></span>@{username}</span>;
