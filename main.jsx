@@ -93,7 +93,7 @@ function App() {
   const [clanName,setClanName]=useState('');
   const [clanTag,setClanTag]=useState('');
   const [clanDescription,setClanDescription]=useState('');
-  const [clanLogo,setClanLogo]=useState('');
+  const [clanLogoFile,setClanLogoFile]=useState(null);
   const [clanAdminRows,setClanAdminRows]=useState([]);
 
   const [tournamentLoading,setTournamentLoading]=useState(false);
@@ -340,9 +340,24 @@ function App() {
   const loadClanAdmin=async()=>{const {data,error}=await supabase.rpc('hof_clan_admin_list');if(error)notify(error.message);else setClanAdminRows(data||[]);};
   const createClan=async e=>{
     e.preventDefault();if(!session)return;setClanBusy(true);
-    const {error}=await supabase.rpc('hof_clan_create',{p_name:clanName,p_tag:clanTag,p_description:clanDescription,p_logo_url:clanLogo||null});
-    setClanBusy(false);if(error){notify(error.message);return;}
-    setClanName('');setClanTag('');setClanDescription('');setClanLogo('');await loadClans();notify('Clan creat cu succes!');
+    let logoUrl=null;
+    if(clanLogoFile){
+      const ext=(clanLogoFile.name.split('.').pop()||'png').toLowerCase();
+      const path=session.user.id+'/clan-logos/'+crypto.randomUUID()+'.'+ext;
+      const upload=await supabase.storage.from('avatars').upload(path,clanLogoFile,{upsert:true,contentType:clanLogoFile.type});
+      if(upload.error){setClanBusy(false);notify('Nu am putut încărca logo-ul: '+upload.error.message);return;}
+      logoUrl=supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+    }
+    const {error}=await supabase.rpc('hof_clan_create',{p_name:clanName.trim(),p_tag:clanTag.trim().toUpperCase(),p_description:clanDescription.trim(),p_logo_url:logoUrl});
+    setClanBusy(false);
+    if(error){
+      const message=error.code==='PGRST202'||error.message?.includes('schema cache')
+        ?'Funcția de creare clan nu există încă în baza de date conectată. Migrarea SQL trebuie aplicată în baza de PREVIEW.'
+        :error.message;
+      notify(message);return;
+    }
+    setClanName('');setClanTag('');setClanDescription('');setClanLogoFile(null);
+    e.currentTarget.reset();await loadClans();notify('Clan creat cu succes!');
   };
   const joinClan=async id=>{setClanBusy(true);const {error}=await supabase.rpc('hof_clan_join',{p_clan_id:id});setClanBusy(false);if(error){notify(error.message);return;}await loadClans();notify('Te-ai alăturat clanului!');};
   const leaveClan=async()=>{if(!confirm('Sigur vrei să părăsești clanul?'))return;setClanBusy(true);const {error}=await supabase.rpc('hof_clan_leave');setClanBusy(false);if(error){notify(error.message);return;}await loadClans();notify('Ai părăsit clanul.');};
@@ -1050,10 +1065,10 @@ setAdmin(isOwner || isStaff);
           {myClan.leader_id===session?.user?.id&&<button className="outline-button" onClick={renameClan}>Schimbă numele clanului</button>}
           {myClan.leader_id!==session?.user?.id&&<button className="danger-button" disabled={clanBusy} onClick={leaveClan}>Părăsește clanul</button>}
         </>:<><p>Alătură-te unui clan sau creează unul nou.</p>{session?<form className="clan-create-form" onSubmit={createClan}><h2>Creează clan</h2>
-          <label>Nume<input required minLength="3" maxLength="24" value={clanName} onChange={e=>setClanName(e.target.value)}/></label>
-          <label>Tag (3 caractere)<input required minLength="3" maxLength="3" pattern="[A-Za-z0-9]{3}" value={clanTag} onChange={e=>setClanTag(e.target.value.toUpperCase())}/></label>
-          <label>Descriere<textarea maxLength="500" value={clanDescription} onChange={e=>setClanDescription(e.target.value)}/></label>
-          <label>URL logo (opțional)<input type="url" value={clanLogo} onChange={e=>setClanLogo(e.target.value)} placeholder="https://..."/></label>
+          <label>Numele clanului<input className="clan-field" name="clan_name" required minLength="3" maxLength="24" value={clanName} onChange={e=>setClanName(e.target.value)} placeholder="Ex: Shadow Wolves"/></label>
+          <label>Tag-ul clanului (exact 3 caractere)<input className="clan-field" name="clan_tag" required minLength="3" maxLength="3" pattern="[A-Za-z0-9]{3}" value={clanTag} onChange={e=>setClanTag(e.target.value.toUpperCase())} placeholder="Ex: SWR"/></label>
+          <label>Descrierea clanului<textarea className="clan-field clan-description-field" name="clan_description" maxLength="500" value={clanDescription} onChange={e=>setClanDescription(e.target.value)} placeholder="Spune-le celorlalți despre clanul tău..."/></label>
+          <label>Logo-ul clanului (opțional)<span className="clan-file-picker"><input className="clan-file-input" type="file" name="clan_logo" accept="image/png,image/jpeg,image/webp,image/gif" onChange={e=>setClanLogoFile(e.target.files?.[0]||null)}/><span className="clan-file-action">＋ Adaugă fișier</span><span className="clan-file-name">{clanLogoFile?.name||'Alege o imagine de pe dispozitiv'}</span></span></label>
           <button className="primary-button" disabled={clanBusy}>{clanBusy?'Se creează...':'Creează clan'}</button><small>După creare, poți crea alt clan după 7 zile.</small>
         </form>:<button className="primary-button" onClick={()=>{setAuthMode('login');setAuthOpen(true);}}>Conectează-te pentru a crea un clan</button>}</>}
         {clans.length>0&&<div className="clan-list"><h2>Clanuri existente</h2>{clans.map(c=><article className="clan-card" key={c.id}>{c.logo_url&&<img src={c.logo_url} alt="Logo clan"/>}<div><h3>{c.name} <span className="clan-tag">[{c.tag}]</span></h3><p>{c.description||'Fără descriere.'}</p><small>{c.member_count} membri</small></div>{session&&!myClan&&<button className="primary-button" disabled={clanBusy} onClick={()=>joinClan(c.id)}>Alătură-te</button>}</article>)}</div>}
