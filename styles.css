@@ -92,13 +92,8 @@ footer { justify-content: space-between; }
 .ranking-switch{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0}
 .ranking-switch button{padding:10px 14px;border:1px solid #ffffff20;border-radius:9px;background:#171520;color:#c9c4d4;font-size:11px;font-weight:700}
 .ranking-switch button.active{background:#a78bfa;color:#120d1b;border-color:#a78bfa}
-.notification-panel{display:grid;gap:9px;width:min(100%,440px);margin:22px auto;padding:16px;border:1px solid #ffffff18;border-radius:13px;background:#0d0d16;text-align:left}
-.notification-panel>button{display:grid;gap:5px;padding:11px;border:1px solid #ffffff16;border-radius:9px;background:#171520;color:#eee8fa;text-align:left}
-.notification-panel>button span{font-size:11px;color:#c9c4d4}.notification-panel>button small{font-size:9px;color:#928ba2}
-.notification-panel .notification-unread{border-color:#a78bfa77;background:#a78bfa12}.notification-panel>p{margin:0;color:#9693a5;font-size:11px}
 @media(max-width:600px){.achievement-badge{font-size:8px;padding:4px 6px}.ranking-switch button{flex:1}}
 
-.verified-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border:1px solid #60a5fa99;border-radius:999px;background:#2563eb22;color:#93c5fd;font:800 9px 'DM Sans',sans-serif;letter-spacing:.35px;vertical-align:middle;white-space:nowrap}.rank-avatar-image{width:38px;height:38px;border-radius:50%;object-fit:cover;display:block;}
 
 /* Restored community grades and discreet Instagram-style verification */
 .verified-check{display:inline-grid;place-items:center;width:18px;height:18px;margin-left:5px;border-radius:50%;background:#2584ed;color:#fff;vertical-align:middle;box-shadow:0 0 0 2px #11111b}
