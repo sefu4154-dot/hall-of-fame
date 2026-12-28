@@ -455,7 +455,27 @@ setAdmin(isOwner || isStaff);
     } catch { /* Visitor counting is optional when browser storage is unavailable. */ }
   },[]);
   useEffect(()=>{ if(page==='admin' && admin) loadAdmin(); if(page==='ranking'){loadLeaderboard();loadPeriodRanking('week');} if(page==='tournaments')loadTournaments(); },[page,admin,session?.user?.id]);
-  useEffect(()=>{if(page!=='tournaments')return;const timer=setInterval(()=>{setTournamentClockNow(Date.now());loadTournaments();},10000);return()=>clearInterval(timer);},[page,session?.user?.id]);
+  useEffect(()=>{
+    if(page!=='tournaments')return;
+    let live=true;
+    let refreshing=false;
+    setTournamentClockNow(Date.now());
+    const clockTimer=window.setInterval(()=>setTournamentClockNow(Date.now()),1000);
+    const refreshTournaments=async()=>{
+      if(refreshing)return;
+      refreshing=true;
+      try { await loadTournaments(); }
+      finally { refreshing=false; }
+    };
+    const refreshTimer=window.setInterval(()=>{
+      if(live)refreshTournaments();
+    },10000);
+    return()=>{
+      live=false;
+      window.clearInterval(clockTimer);
+      window.clearInterval(refreshTimer);
+    };
+  },[page,session?.user?.id]);
   useEffect(()=>{
     if(page!=='battles') return;
     const timer=setInterval(()=>setBattleClockNow(Date.now()),1000);
