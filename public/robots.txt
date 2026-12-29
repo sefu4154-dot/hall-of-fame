@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://hall-of-fame-lemon.vercel.app/sitemap.xml
+Sitemap: https://halloffame.ro/sitemap.xml
