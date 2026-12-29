@@ -236,18 +236,18 @@ function App() {
     setSearchLoading(true);
     const timer=window.setTimeout(async()=>{
       const pattern=`%${term}%`;
-      const results=await Promise.all(['display_name','username','city'].map(field=>
-        supabase.from('profiles').select('*').eq('profile_complete',true).ilike(field,pattern).limit(50)
-      ));
+      const { data, error } = await supabase.from('profiles')
+        .select('*')
+        .eq('profile_complete',true)
+        .or(`display_name.ilike.${pattern},username.ilike.${pattern},city.ilike.${pattern}`)
+        .order('display_name',{ascending:true})
+        .limit(1000);
       if (!live) return;
-      const failed=results.find(result=>result.error);
-      if (failed) {
+      if (error) {
         setSearchResults([]);
-        notify(failed.error.message);
+        notify(error.message);
       } else {
-        const unique=new Map();
-        results.flatMap(result=>result.data||[]).forEach(person=>unique.set(person.id,person));
-        const found=[...unique.values()].sort((a,b)=>a.display_name.localeCompare(b.display_name));
+        const found=(data||[]).sort((a,b)=>a.display_name.localeCompare(b.display_name));
         const enriched = await withLeaderboardPositions(await withProfileControls(found));
         setSearchResults(enriched.filter(person => !person.is_banned));
       }
