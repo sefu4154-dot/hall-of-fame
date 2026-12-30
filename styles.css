@@ -813,3 +813,15 @@ footer { justify-content: space-between; }
 .hof-preview-dialog-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px}
 .hof-preview-dialog-footer>strong{display:flex;align-items:center;gap:7px;color:#f4d77d;font-size:18px}
 @media(max-width:480px){.hof-preview-dialog{padding:20px 16px}.hof-cosmetic-actions{display:grid;grid-template-columns:1fr}.hof-cosmetic-actions button{width:100%}}
+
+
+/* Inline preview stays inside its product card; no full-screen overlay or lost scroll position. */
+.hof-inline-preview{position:relative;display:block;margin:16px 0 0;padding:16px;border:1px solid #6f5b9e;border-radius:18px;background:linear-gradient(145deg,#171522,#101019);overflow:hidden}
+.hof-inline-preview-head,.hof-inline-preview-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hof-inline-preview-head{margin-bottom:12px;color:#c5afff;font-size:10px;letter-spacing:1.6px}
+.hof-inline-preview-head button{border:1px solid #55466f;background:#252033;color:#eee8ff;border-radius:9px;padding:7px 10px;font-size:12px}
+.hof-inline-preview .hof-preview-profile{min-height:245px}
+.hof-inline-preview .hof-preview-avatar-wrap{margin-top:42px}
+.hof-inline-preview-footer{margin-top:14px;flex-wrap:wrap;color:#d4c6ff;font-size:12px}
+.hof-inline-preview-footer .primary-button,.hof-inline-preview-footer .hof-owned-button{min-width:120px}
+@media(max-width:480px){.hof-inline-preview{padding:12px}.hof-inline-preview-footer{align-items:stretch}.hof-inline-preview-footer button{width:100%}}
