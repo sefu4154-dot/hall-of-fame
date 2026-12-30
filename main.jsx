@@ -248,6 +248,7 @@ function App() {
   const [cofounder,setCofounder] = useState(false);
   const [adminTab,setAdminTab] = useState('overview');
   const [adminCoinUser,setAdminCoinUser] = useState('');
+  const [adminCoinSearch,setAdminCoinSearch] = useState('');
   const [adminCoinAmount,setAdminCoinAmount] = useState('100');
   const [adminCoinReason,setAdminCoinReason] = useState('');
   const [adminCoinBusy,setAdminCoinBusy] = useState(false);
@@ -1254,10 +1255,10 @@ setAdmin(isOwner || isStaff);
             <p>Acordă manual monedă unui cont. Fiecare operațiune este salvată în istoricul tranzacțiilor și în jurnalul staff.</p>
             <div className="tournament-create-fields">
               <label>Utilizator
-                <select value={adminCoinUser} onChange={e=>setAdminCoinUser(e.target.value)}>
-                  <option value="">Selectează utilizatorul...</option>
-                  {adminProfiles.map(p=><option key={p.id} value={p.id}>{p.display_name} · @{p.username}</option>)}
-                </select>
+                <input type="text" list="admin-coin-users" value={adminCoinSearch} onChange={e=>{const value=e.target.value;setAdminCoinSearch(value);const match=adminProfiles.find(p=>`${p.display_name} · @${p.username}`.toLowerCase()===value.trim().toLowerCase());setAdminCoinUser(match?.id||'');}} placeholder="Caută după nume sau username..." autoComplete="off" />
+                <datalist id="admin-coin-users">
+                  {adminProfiles.map(p=><option key={p.id} value={`${p.display_name} · @${p.username}`} />)}
+                </datalist>
               </label>
               <label>HOF Coins
                 <input type="number" min="1" max="1000000" step="1" value={adminCoinAmount} onChange={e=>setAdminCoinAmount(e.target.value)} />
