@@ -1105,3 +1105,144 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 4px #c9ff3d13!important
  .top-actions .search-trigger span{display:none}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+
+/* HOF 2027 — unified application redesign */
+:root{
+ --hof-accent:#c9ff45;--hof-accent-2:#72e6c4;--hof-bg:#080d0c;
+ --hof-surface:#101816;--hof-surface-2:#151f1c;--hof-line:rgba(207,255,79,.14);
+ --hof-muted:#8e9d94;--hof-text:#f2f7f1;
+}
+html{scroll-behavior:smooth}
+body{color:var(--hof-text);background:radial-gradient(ellipse at 50% -18%,rgba(164,209,71,.15),transparent 42%),#080d0c}
+.app-shell{max-width:1480px;padding-inline:clamp(14px,4vw,58px)}
+.topbar{height:82px;gap:clamp(10px,1.5vw,24px);border-bottom:1px solid var(--hof-line)}
+.brand-logo{object-fit:contain}
+.desktop-nav{margin-left:auto;display:flex;align-items:center;gap:4px;padding:5px;border:1px solid #ffffff10;border-radius:17px;background:#111a17}
+.desktop-nav button{min-height:42px;padding:0 13px;border-radius:12px;font-size:12px;font-weight:800;letter-spacing:.1px;transition:background .22s,color .22s,transform .22s,box-shadow .22s}
+.desktop-nav button.active{background:var(--hof-accent);color:#10170b;box-shadow:0 5px 22px #c9ff4533}
+.desktop-nav button.active:after{display:none}
+.top-actions{gap:8px}
+.instagram-channel-link,.search-trigger,.hof-header-wallet,.avatar-button,.login-button,.menu-button{border-radius:13px!important;min-height:43px}
+.content-page,.profile-setup{max-width:1120px;margin:58px auto 100px}
+.content-page h1,.hero h1,.profile-setup h1{letter-spacing:-.045em}
+.content-page>p,.hero p,.profile-setup>p{max-width:680px;color:#a6b2aa}
+.hero{padding:clamp(48px,7vw,86px) 0 34px}
+.hero:before{display:none}
+.discover-layout{max-width:1120px;gap:24px;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr)}
+.person-card,.side-panel,.leaderboard,.my-profile,.clan-card,.clan-ranking-card,.tournament-card,.tournament-create-panel,.hof-cosmetic-card,.hof-wallet-card,.hof-profile-editor,.admin-user,.admin-report,.admin-stats{
+ background:linear-gradient(145deg,#131e1a,#0d1412)!important;border:1px solid #ffffff12!important;
+ border-radius:22px!important;box-shadow:0 18px 55px #0005,inset 0 1px #ffffff08!important
+}
+.person-card,.tournament-card,.clan-card,.clan-ranking-card,.hof-cosmetic-card,.leaderboard,.side-panel,.admin-user,.admin-report{
+ transition:transform .26s cubic-bezier(.2,.8,.2,1),border-color .26s,box-shadow .26s
+}
+.person-card:hover,.tournament-card:hover,.clan-card:hover,.clan-ranking-card:hover,.hof-cosmetic-card:hover,.leaderboard:hover,.admin-user:hover,.admin-report:hover{
+ transform:translateY(-3px);border-color:#c9ff4545!important;box-shadow:0 24px 60px #0008,0 0 26px #c9ff450b!important
+}
+.card-image{background:#121c18}
+.vote-panel{background:#101815;border-top:1px solid #ffffff0d}
+.vote-buttons button,.ranking-switch button,.hof-store-tabs button,.hof-category-filter button,
+.primary-button,.login-button,.outline-button,.danger-button,.report-button,.skip-button,
+.tournament-signup,.tournament-vote-actions button,.clan-action-panel button,.clan-detail-join,
+.admin-tabs button,.admin-actions button,.hof-preview-button,.hof-owned-button,.hof-wallet-actions button{
+ min-height:42px;border-radius:12px;font-weight:800;letter-spacing:.1px;
+ transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .2s,background .2s,border-color .2s,box-shadow .2s;
+}
+button:not(:disabled):active{transform:scale(.955)!important;filter:brightness(1.13)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+ outline:2px solid var(--hof-accent)!important;outline-offset:3px
+}
+button:disabled{cursor:not-allowed;opacity:.48;filter:saturate(.6)}
+.primary-button,.login-button,.vote-known{background:linear-gradient(135deg,#d7ff70,#b6ed3c)!important;color:#11180a!important;box-shadow:0 8px 24px #c9ff451c}
+.primary-button:hover,.login-button:hover,.vote-known:hover{filter:brightness(1.08);box-shadow:0 10px 28px #c9ff4533}
+.outline-button,.danger-button,.vote-unknown,.report-button,.skip-button{
+ background:#18231e;border:1px solid #ffffff16;color:#e3ece5
+}
+.ranking-switch,.hof-store-tabs,.hof-category-filter,.admin-tabs{gap:8px}
+.ranking-switch button,.hof-store-tabs button,.hof-category-filter button,.admin-tabs button{
+ background:#121b17;border:1px solid #ffffff12;color:#a9b5ac;padding:11px 15px
+}
+.ranking-switch button.active,.hof-store-tabs button.active,.hof-category-filter button.active,.admin-tabs button.active{
+ background:#c9ff4518;color:var(--hof-accent);border-color:#c9ff4555;box-shadow:inset 0 0 0 1px #c9ff4510,0 5px 20px #c9ff4510
+}
+.leaderboard{padding:12px 25px}
+.leader-row,.rank-row{border-bottom:1px solid #ffffff0c}
+.big-search,.hof-store-search,.hof-store-toolbar select,.edit-form input,.edit-form select,.auth-modal input,.hof-profile-editor select{
+ background:#0b1210!important;border:1px solid #ffffff17!important;border-radius:13px!important;color:#eef5ee!important
+}
+input,select,textarea{accent-color:var(--hof-accent)}
+.hof-store-hero{border-radius:26px;background:radial-gradient(ellipse at 90% 0%,#c9ff451b,transparent 36%),linear-gradient(140deg,#17241c,#0b1210 70%);border-color:#c9ff4530}
+.hof-store-toolbar{gap:10px}
+.hof-cosmetic-grid{gap:20px}
+.hof-cosmetic-card{border-radius:20px!important}
+.hof-cosmetic-preview{height:200px}
+.hof-cosmetic-buy{gap:12px}
+.tournaments-page,.clans-page,.admin-page{max-width:1120px}
+.tournament-card,.clan-card,.clan-ranking-card{padding:22px}
+.clan-choice-card,.clan-choice-create,.clan-choice-join,.clan-detail-screen,.clan-action-panel,.clan-manage-box,.clan-invitation-panel{
+ background:#111a16;border:1px solid #ffffff12;border-radius:18px
+}
+.my-profile{padding:clamp(20px,4vw,36px)}
+.profile-setup{max-width:720px}
+.edit-form{padding:clamp(18px,3vw,30px);border:1px solid #ffffff12;border-radius:22px;background:#101815}
+.edit-form label{gap:9px}
+.edit-form input,.edit-form select{min-height:48px}
+.auth-modal,.survey-choice-modal,.share-modal{background:linear-gradient(145deg,#17221c,#0c1310);border:1px solid #c9ff4528}
+.modal-backdrop{backdrop-filter:blur(16px)}
+.toast{border-radius:14px;box-shadow:0 15px 50px #0009}
+footer{margin-top:30px;padding:20px 0;border-top:1px solid #ffffff10}
+.hof-page-transition{animation:hofRouteIn .38s cubic-bezier(.2,.8,.2,1) both}
+@keyframes hofRouteIn{from{opacity:0;transform:translateY(14px) scale(.992);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+/* Consistent press feedback and subtle ripple-like highlight for every control */
+button{position:relative;isolation:isolate;overflow:hidden}
+button:not(:disabled)::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle at 50% 50%,#ffffff35,transparent 68%);opacity:0;transform:scale(.4);pointer-events:none;transition:opacity .25s,transform .3s}
+button:not(:disabled):active::after{opacity:.55;transform:scale(1.5);transition-duration:.05s}
+button svg{flex-shrink:0;transition:transform .2s,filter .2s}
+button:not(:disabled):hover svg{filter:drop-shadow(0 2px 5px #c9ff4530)}
+/* Persistent mobile app navigation */
+.hof-bottom-nav{display:none}
+@media(max-width:900px){
+ .app-shell{padding:0 16px calc(88px + env(safe-area-inset-bottom))}
+ .topbar{height:68px;gap:10px}
+ .desktop-nav{display:none}
+ .instagram-channel-link{display:none}
+ .top-actions{margin-left:auto}
+ .menu-button{width:42px;height:42px}
+ .content-page,.profile-setup{margin:40px auto 72px}
+ .hero{padding:48px 0 24px}
+ .discover-layout{grid-template-columns:1fr;gap:16px}
+ .hof-bottom-nav{
+  position:fixed;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;
+  left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:180;
+  padding:8px 7px;background:rgba(13,21,17,.94);border:1px solid #c9ff4530;border-radius:21px;
+  box-shadow:0 14px 50px #000b,0 0 30px #c9ff4509;backdrop-filter:blur(22px) saturate(1.3)
+ }
+ .hof-bottom-nav button{min-width:0;min-height:53px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  border:0;border-radius:14px;background:transparent;color:#89988e;font-size:9px;font-weight:800;letter-spacing:.2px;padding:5px 2px}
+ .hof-bottom-nav button span{white-space:nowrap}
+ .hof-bottom-nav button.active{color:#10170b;background:linear-gradient(145deg,#d7ff70,#b6ed3c);box-shadow:0 5px 18px #c9ff4530}
+ .hof-bottom-nav button.active svg{transform:translateY(-1px) scale(1.06)}
+ .mobile-nav{bottom:calc(78px + env(safe-area-inset-bottom));top:auto;z-index:190}
+ .mobile-nav button{min-height:54px}
+ .leaderboard{padding:8px 14px}
+ .leader-row{gap:9px}
+ .tournament-card,.clan-card,.clan-ranking-card{padding:16px}
+ .hof-cosmetic-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+}
+@media(max-width:480px){
+ .app-shell{padding-inline:12px}
+ .topbar{height:62px}
+ .brand-logo{width:46px;height:46px}
+ .search-trigger{display:none}
+ .top-actions{gap:6px}
+ .content-page h1,.profile-setup h1{font-size:clamp(36px,10vw,44px)}
+ .hero h1{font-size:clamp(40px,11vw,49px)}
+ .person-info{left:16px;right:14px;bottom:17px}
+ .vote-panel{padding:16px 13px}
+ .hof-store-hero{padding:23px 17px}
+ .hof-cosmetic-grid{grid-template-columns:1fr}
+ .hof-cosmetic-preview{height:178px}
+ .edit-form{padding:16px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
