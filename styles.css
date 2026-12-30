@@ -609,3 +609,48 @@ footer { justify-content: space-between; }
 .clan-ranking-votes{display:block;margin:4px 0;color:#f4cf79;font-size:15px;font-weight:850}.clan-ranking-card .clash-clan-card-copy small{display:block;margin-top:3px}
 
 .clan-owner-actions{display:grid;gap:12px;margin-top:18px;padding:17px;border:1px solid #ffffff18;border-radius:14px;background:#ffffff06}.clan-owner-actions h3,.clan-owner-actions p{margin:0}.clan-owner-actions p{color:#aaa5b8;font-size:13px}.clan-owner-actions .danger-button{justify-self:start}
+
+
+/* HOF Store / Customization preview */
+.hof-store-page{max-width:1080px!important;margin-top:48px!important}
+.hof-store-hero{position:relative;padding:36px;border:1px solid #ffffff18;border-radius:26px;background:radial-gradient(ellipse at 82% 15%,#6745a744,transparent 42%),linear-gradient(135deg,#191426,#101018 72%);overflow:hidden}
+.hof-store-hero h1{margin:12px 0;font:800 clamp(42px,6vw,64px)/1 'Space Grotesk';letter-spacing:-2px}
+.hof-store-hero h1 span{color:#c0a2ff}.hof-store-hero>p{margin:0;color:#a8a2b7;font-size:14px}
+.hof-wallet-card{margin-top:28px;padding:22px 24px;border:1px solid #e8c66d35;border-radius:18px;background:linear-gradient(110deg,#352b20,#211d28 68%,#211b35);display:flex;align-items:center;justify-content:space-between;gap:18px}
+.hof-wallet-card small,.hof-wallet-card em{display:block;color:#c7b78e;font-size:9px;font-style:normal;letter-spacing:1.6px;font-weight:800}
+.hof-wallet-card strong{display:flex;align-items:center;gap:10px;margin:8px 0;font:800 35px 'Space Grotesk';color:#f5d477}.hof-wallet-card strong span{font-size:13px;color:#d9c99c}
+.hof-wallet-actions{display:flex;gap:9px}.hof-wallet-actions button{display:flex;align-items:center;gap:7px;padding:11px 13px;border:1px solid #ffffff24;border-radius:10px;background:#ffffff0b;color:#eee;font-size:11px}
+.hof-store-note{display:flex;align-items:center;gap:8px;margin-top:14px;color:#b8adcf;font-size:11px}
+.hof-store-tabs{display:flex;gap:7px;overflow:auto;margin:22px 0 18px;padding:5px;border:1px solid #ffffff12;border-radius:13px;background:#11101a}
+.hof-store-tabs button,.hof-category-filter button{display:flex;align-items:center;gap:8px;white-space:nowrap;padding:11px 14px;border:0;border-radius:9px;background:transparent;color:#9e98ad;font-size:12px;font-weight:700}
+.hof-store-tabs button.active,.hof-category-filter button.active{background:#a78bfa;color:#140f20}.hof-store-tabs button span{padding:2px 6px;border-radius:20px;background:#ffffff20}
+.hof-store-message{padding:12px 15px;margin-bottom:16px;border:1px solid #a78bfa55;border-radius:10px;background:#a78bfa13;color:#ded2ff;font-size:12px}
+.hof-category-filter{display:flex;gap:6px;overflow:auto;margin-bottom:17px}
+.hof-cosmetic-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.hof-cosmetic-card{overflow:hidden;border:1px solid #ffffff17;border-radius:17px;background:linear-gradient(155deg,#171622,#101018);transition:transform .2s,border-color .2s}
+.hof-cosmetic-card:hover{transform:translateY(-3px);border-color:#a78bfa66}
+.hof-cosmetic-preview{height:150px;position:relative;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 50%,#a78bfa55,transparent 58%),linear-gradient(135deg,#282039,#11111b)}
+.hof-cosmetic-preview:before{content:'';position:absolute;inset:15px;border:1px solid #ffffff1a;border-radius:12px}
+.hof-cosmetic-art{width:72px;height:72px;display:grid;place-items:center;border:2px solid #bba2ff;border-radius:22px;background:#171321;color:#d7c6ff;box-shadow:0 0 28px #a78bfa55}.hof-cosmetic-art svg{width:32px;height:32px}
+.hof-rarity-rare{background:radial-gradient(circle at 50% 50%,#268ac455,transparent 60%),linear-gradient(135deg,#172d40,#11111b)}.hof-rarity-rare .hof-cosmetic-art{border-color:#66c6ff;color:#8bd5ff;box-shadow:0 0 26px #41b9ff55}
+.hof-rarity-epic{background:radial-gradient(circle at 50% 50%,#a05aff66,transparent 60%),linear-gradient(135deg,#32204b,#11111b)}
+.hof-rarity-legendary{background:radial-gradient(circle at 50% 50%,#d6a53c66,transparent 60%),linear-gradient(135deg,#45351d,#11111b)}.hof-rarity-legendary .hof-cosmetic-art{border-color:#f0c86c;color:#f5d477;box-shadow:0 0 28px #f0c86c66}
+.hof-rarity-exclusive{background:radial-gradient(circle at 50% 50%,#ed75c566,transparent 60%),linear-gradient(135deg,#48223e,#11111b)}
+.hof-rarity-label{position:absolute;top:12px;right:12px;padding:5px 8px;border-radius:6px;background:#09090f99;color:#e3d7ff;font-size:8px;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+.hof-cosmetic-copy{padding:15px 16px 5px}.hof-cosmetic-copy>small{color:#a990e8;font-size:9px;font-weight:800;letter-spacing:1.4px}.hof-cosmetic-copy h3{margin:7px 0;font:700 17px 'Space Grotesk'}.hof-cosmetic-copy p{min-height:34px;margin:0;color:#918b9f;font-size:11px;line-height:1.5}
+.hof-cosmetic-buy{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px 16px}.hof-cosmetic-buy strong{display:flex;align-items:center;gap:6px;color:#f0cc71;font-size:12px;white-space:nowrap}.hof-cosmetic-buy .primary-button{padding:9px 12px;font-size:10px}
+.hof-owned-button{padding:9px 12px;border:1px solid #4d9d7955;border-radius:9px;background:#3d9b6b18;color:#8bd7ad;font-size:10px;font-weight:800}
+.hof-inventory-list,.hof-ledger{display:grid;gap:9px}.hof-inventory-item,.hof-ledger article{display:flex;align-items:center;gap:13px;padding:14px;border:1px solid #ffffff15;border-radius:13px;background:#14131e}
+.hof-inventory-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:13px;background:#292039;color:#c9b4ff}.hof-inventory-icon svg{width:22px}.hof-inventory-item>div:nth-child(2),.hof-ledger article>div{display:grid;gap:5px;flex:1}
+.hof-inventory-item small,.hof-ledger small{color:#8f899e;font-size:10px}.hof-inventory-item .outline-button{margin:0;padding:9px 12px;font-size:10px}
+.hof-customizer{padding:22px;border:1px solid #ffffff17;border-radius:18px;background:#13121c}
+.hof-customizer-preview{position:relative;overflow:hidden;padding:0 20px 20px;border-radius:15px;background:#211b32;text-align:center}
+.hof-preview-banner{height:100px;margin:0 -20px;background:linear-gradient(110deg,#3b2864,#1d3551,#5a3376)}
+.hof-preview-avatar{width:76px;height:76px;margin:-38px auto 10px;display:grid;place-items:center;border:3px solid #c5a5ff;border-radius:50%;background:#191522;color:#e4d8ff;position:relative}
+.hof-customizer-preview h2{margin:8px 0 4px}.hof-customizer-preview>span{font-size:9px;color:#a99acb;letter-spacing:1.5px}
+.hof-equipped-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+.hof-equipped-grid>div{display:grid;gap:7px;padding:13px;border:1px solid #ffffff15;border-radius:11px;background:#ffffff05}.hof-equipped-grid small{color:#958da6;font-size:10px}.hof-equipped-grid b{font-size:12px}
+.hof-customizer>p{color:#9690a4;font-size:12px;line-height:1.6}
+.hof-ledger article{justify-content:space-between}.hof-ledger article strong{color:#8dd9ad;font:700 14px 'Space Grotesk'}.hof-ledger article strong.negative{color:#ff9b9b}
+@media(max-width:760px){.hof-cosmetic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hof-store-hero{padding:23px}.hof-wallet-card{align-items:flex-start;flex-direction:column}.hof-wallet-actions{width:100%}.hof-wallet-actions button{flex:1;justify-content:center}.hof-equipped-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){.hof-cosmetic-grid{grid-template-columns:1fr}.hof-cosmetic-preview{height:125px}.hof-store-tabs button{padding:10px}.hof-inventory-item{flex-wrap:wrap}.hof-inventory-item .outline-button{margin-left:auto}}
