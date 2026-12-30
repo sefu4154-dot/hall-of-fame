@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import cityData from './cities-ro.json';
 import {
   Crown, Compass, Trophy, Search, UserRound, LogIn, LogOut, MapPin,
-  Check, X, Menu, Sparkles, ShieldAlert, LoaderCircle, ChevronRight, Ban, EyeOff,
+  Check, X, Eye, Menu, Sparkles, ShieldAlert, LoaderCircle, ChevronRight, Ban, EyeOff,
   ArrowLeft, Copy, Shield, Users, Flag, RotateCcw, RefreshCw, Instagram, Swords, QrCode, Download, Coins, ShoppingBag, Palette, Image as ImageIcon, WandSparkles, Package, History, Gem
 } from 'lucide-react';
 import './styles.css';
@@ -79,8 +79,8 @@ function RankProgress({ person }) {
 function HofStore({ session, profile }) {
  const [items,setItems]=useState([]),[balance,setBalance]=useState(0),[inventory,setInventory]=useState([]),[transactions,setTransactions]=useState([]),[customization,setCustomization]=useState(null),[tab,setTab]=useState('store'),[category,setCategory]=useState('all'),[search,setSearch]=useState(''),[rarity,setRarity]=useState('all'),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[loading,setLoading]=useState(true),[previewItem,setPreviewItem]=useState(null);
  const ownedIds=new Set(inventory.map(x=>x.cosmetic_id));
- const selectedIds=new Set([customization?.selected_frame_id,customization?.selected_banner_id,customization?.selected_effect_id,customization?.selected_title_id].filter(Boolean));
  const refresh=async()=>{
+  if(!supabase){setLoading(false);setMessage('Magazinul nu este configurat momentan.');return;}
   setLoading(true);
   const catalogPromise=supabase.from('hof_cosmetics').select('*').eq('is_active',true).order('price_coins');
   const [catalog,wallet,owned,ledger,custom]=await Promise.all([
