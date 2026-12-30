@@ -1406,3 +1406,15 @@ button:not(:disabled):hover svg{filter:drop-shadow(0 2px 5px #c9ff4530)}
     margin:5px 0;
   }
 }
+
+
+/* Ensure the final profile sections can scroll fully above the fixed mobile nav. */
+@media(max-width:600px){
+  .content-page:has(.hof-profile-showcase){
+    padding-bottom:calc(170px + env(safe-area-inset-bottom))!important;
+    margin-bottom:24px!important;
+  }
+  .hof-profile-showcase{
+    scroll-margin-top:18px;
+  }
+}
