@@ -838,3 +838,227 @@ footer { justify-content: space-between; }
 .hof-inline-preview-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;color:#d4c6ff;font-size:12px}
 .hof-inline-preview-footer .primary-button{min-width:120px}
 @media(max-width:480px){.hof-inline-preview{padding:10px}.hof-inline-preview-footer{align-items:stretch;flex-direction:column}.hof-inline-preview-footer button{width:100%}}
+
+
+/* =========================================================
+   HOF — REBRAND / 2027 EDITION
+   Visual-only redesign. Existing routes, data and actions stay intact.
+   ========================================================= */
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+:root{
+  --hof-bg:#080b0d;--hof-panel:#111719;--hof-panel-2:#151d1e;--hof-line:rgba(207,255,71,.13);
+  --hof-accent:#d0ff47;--hof-accent-2:#8ce5c5;--hof-text:#f3f7f3;--hof-muted:#8e9b97;
+  font-family:'Manrope',sans-serif;color:var(--hof-text);background:var(--hof-bg);
+}
+html{background:var(--hof-bg);scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 50% -18%,rgba(113,153,95,.18),transparent 40%),radial-gradient(ellipse at 100% 32%,rgba(42,112,103,.10),transparent 32%),#080b0d;color:var(--hof-text);font-family:'Manrope',sans-serif}
+button,input,select,textarea{font-family:'Manrope',sans-serif}
+button{transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--hof-accent);outline-offset:3px}
+.app-shell{max-width:1480px;padding:0 clamp(16px,4vw,64px)}
+.topbar{height:88px;border-bottom:1px solid rgba(255,255,255,.075);position:relative;gap:22px}
+.topbar:after{content:'';position:absolute;bottom:-1px;left:0;width:120px;height:1px;background:var(--hof-accent);box-shadow:0 0 18px #d0ff4770}
+.brand{gap:12px}
+.brand-logo{width:62px;height:62px;filter:drop-shadow(0 0 14px #d0ff4722)}
+.desktop-nav{margin-left:auto;gap:3px}
+.desktop-nav button{color:#87938e;border-radius:11px;padding:12px 13px;font-size:12px;font-weight:800;letter-spacing:-.1px}
+.desktop-nav button:hover{background:#ffffff08;color:#f5f8f4}
+.desktop-nav button.active{background:rgba(208,255,71,.10);color:var(--hof-accent)}
+.desktop-nav button.active:after{display:none}
+.top-actions{gap:10px}
+.search-trigger{border:1px solid #ffffff16;border-radius:12px;background:#ffffff05;color:#aab5af;padding:11px 13px}
+.search-trigger:hover,.instagram-channel-link:hover{border-color:#d0ff4755;color:var(--hof-accent)}
+.instagram-channel-link{border:1px solid #ffffff13;border-radius:12px;padding:10px 12px;color:#a7b3ac;background:#ffffff04}
+.hof-header-wallet{background:rgba(208,255,71,.10)!important;border:1px solid rgba(208,255,71,.28)!important;color:var(--hof-accent)!important;border-radius:12px!important;padding:11px 13px!important}
+.avatar-button{border:2px solid var(--hof-accent);background:#1b2520;box-shadow:0 0 0 4px #d0ff4710}
+.login-button,.primary-button{background:var(--hof-accent);color:#10150a;border-radius:12px;padding:13px 18px;font-size:12px;font-weight:900;box-shadow:0 7px 24px #d0ff4719}
+.login-button:hover,.primary-button:hover{background:#e0ff80;transform:translateY(-2px);box-shadow:0 12px 30px #d0ff4727}
+.outline-button,.danger-button{border-radius:12px}
+.menu-button{color:var(--hof-accent);border:1px solid #d0ff4730;border-radius:11px;width:42px;height:42px}
+.mobile-nav{background:#111819;border:1px solid #d0ff4730;border-radius:16px;box-shadow:0 20px 70px #000b;padding:10px;right:16px;top:72px;min-width:190px}
+.mobile-nav button{border-radius:10px;padding:13px 15px;color:#dbe5df;font-size:13px;font-weight:700}
+.mobile-nav button:hover{background:#d0ff4714;color:var(--hof-accent)}
+main{min-height:65vh}
+.hero{padding:clamp(64px,9vw,116px) 0 52px;position:relative}
+.hero:before{content:'HOF / COMMUNITY';display:block;color:#718079;font:700 10px 'Space Grotesk';letter-spacing:3px;margin:0 auto 25px}
+.eyebrow{font-size:10px;letter-spacing:2.4px;color:var(--hof-accent);font-weight:900}
+.live-dot{background:var(--hof-accent);box-shadow:0 0 14px #d0ff47aa}
+.hero h1,.content-page h1,.profile-setup h1{font-family:'Space Grotesk',sans-serif;font-size:clamp(40px,6.6vw,78px);letter-spacing:-3.8px;line-height:1.02;margin:18px 0}
+.hero h1 span,.content-page h1 span,.profile-setup h1 span{color:var(--hof-accent);text-shadow:0 0 34px #d0ff471c}
+.hero p,.content-page>p,.profile-setup>p{color:#9ba8a1;font-size:14px;line-height:1.85;max-width:590px}
+.discover-layout{max-width:1120px;grid-template-columns:minmax(0,1.25fr) minmax(300px,.75fr);gap:30px;margin-bottom:100px}
+.person-stage{max-width:560px}
+.person-card,.side-panel,.leaderboard,.my-profile,.clan-card,.clan-ranking-card,.tournament-card,.tournament-create-panel,.hof-cosmetic-card,.hof-wallet-card,.hof-profile-editor{
+  border:1px solid rgba(255,255,255,.09)!important;background:linear-gradient(145deg,rgba(23,32,31,.96),rgba(12,17,18,.98))!important;
+  border-radius:22px!important;box-shadow:0 22px 65px #0005, inset 0 1px #ffffff08!important
+}
+.person-card{overflow:hidden}
+.card-image{height:clamp(340px,42vw,470px);background:#17201d}
+.card-image>img{filter:saturate(.82) contrast(1.04)}
+.image-vignette{background:linear-gradient(0deg,#080d0cf5 0%,rgba(8,13,12,.25) 55%,transparent 100%)}
+.person-info{left:28px;right:22px;bottom:25px}
+.person-info h2{font:700 clamp(23px,3vw,32px) 'Space Grotesk';letter-spacing:-.8px}
+.person-city{color:#c4d2c8}
+.instagram-handle{color:#a6b8ad}
+.vote-panel{padding:22px 24px 20px;background:#101716}
+.vote-question{color:#9aa79f;letter-spacing:2px}
+.vote-buttons button{border-radius:12px;padding:15px 10px;font-size:11px;letter-spacing:.7px}
+.vote-known{background:var(--hof-accent);color:#11170b}
+.vote-known:hover{background:#e3ff8c}
+.vote-unknown{background:#202b29;color:#d9e3dc;border-color:#ffffff12!important}
+.vote-unknown:hover{background:#2b3935}
+.vote-stats{color:#899790;font-size:11px}
+.vote-stats b{color:#e2ebe4}
+.skip-button,.text-link{color:var(--hof-accent)}
+.skip-button:hover,.text-link:hover{color:#edffb7}
+.report-button{color:#8e9c94}
+.side-panel{padding:24px}
+.side-heading h3{font:700 20px 'Space Grotesk'}
+.gold-icon{color:var(--hof-accent)}
+.rank-row,.leader-row{border-bottom-color:#ffffff0d;padding:14px 0}
+.rank-row img,.leader-row img,.rank-avatar{border-color:#ffffff22}
+.rank-avatar{background:#26332c;color:var(--hof-accent)}
+.rank-name b{color:#eaf1eb}
+.rank-name span{color:#8c9a91}
+.rank-row>strong,.leader-row>strong{color:var(--hof-accent)}
+.rank-badge{border-radius:7px;letter-spacing:.8px}
+.content-page{max-width:1050px;margin:76px auto 110px}
+.content-page h1{font-size:clamp(40px,5.5vw,62px);letter-spacing:-2.7px}
+.content-page>p{margin-left:0}
+.leaderboard{padding:10px 26px}
+.leader-row{padding:17px 0}
+.leader-place{color:var(--hof-accent);font-size:15px}
+.ranking-switch,.hof-store-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:28px 0 22px}
+.ranking-switch button,.hof-store-tabs button{background:#141c1a;border:1px solid #ffffff12;color:#98a69e;border-radius:11px;padding:12px 16px;font-weight:800;font-size:11px}
+.ranking-switch button.active,.hof-store-tabs button.active{background:var(--hof-accent);border-color:var(--hof-accent);color:#10150a}
+.big-search{background:#111a18;border:1px solid #ffffff16;border-radius:15px;color:var(--hof-accent);padding:0 18px}
+.big-search input{color:#f4f8f4}
+.search-results{border-color:#ffffff12}
+.profile-setup{max-width:650px;margin:70px auto 110px}
+.edit-form{gap:18px}
+.edit-form label,.auth-modal label{color:#d7e1d9;font-size:12px;gap:9px}
+.edit-form input,.edit-form select,.auth-modal input,.hof-profile-editor select{
+  background:#0d1413!important;border:1px solid #ffffff17!important;border-radius:12px!important;padding:14px!important;color:#f3f7f3!important
+}
+.edit-form input:focus,.edit-form select:focus,.auth-modal input:focus{border-color:var(--hof-accent)!important;box-shadow:0 0 0 3px #d0ff4712}
+.hof-profile-editor{padding:18px!important}
+.hof-profile-editor select{margin-top:5px}
+.hof-profile-editor-head>span{color:var(--hof-accent)!important}
+.empty-state{border:1px dashed #d0ff4730;border-radius:16px;color:#9eaaa2;background:#d0ff4705}
+.setup-banner{border:1px solid #d0ff4730;background:#d0ff470b;color:#d8e6bf;border-radius:14px}
+.toast{background:#17211e;border:1px solid #d0ff4755;color:#efffd0;border-radius:13px}
+.modal-backdrop,.survey-choice-backdrop{background:#030706e8;backdrop-filter:blur(14px)}
+.auth-modal,.survey-choice-modal,.share-modal{background:#121a18;border:1px solid #d0ff4728;border-radius:22px;box-shadow:0 35px 100px #000b}
+.auth-modal h2{font-family:'Space Grotesk'}
+.auth-modal>p{color:#9aa79f}
+.switch-auth{color:var(--hof-accent)}
+footer{border-top:1px solid #ffffff10;color:#78867e;padding:12px 0}
+.footer-brand{color:var(--hof-accent)}
+/* HOF Store */
+.hof-store-page{max-width:1180px}
+.hof-store-hero{position:relative;padding:34px clamp(20px,4vw,42px);border:1px solid #d0ff4726;border-radius:25px;background:radial-gradient(ellipse at 85% 0%,#d0ff4715,transparent 35%),linear-gradient(135deg,#18231e,#0c1312 68%);overflow:hidden}
+.hof-store-hero:after{content:'HOF / OBJECTS';position:absolute;right:28px;top:25px;color:#d0ff4730;font:700 11px 'Space Grotesk';letter-spacing:3px}
+.hof-store-hero h1{font-size:clamp(42px,6vw,70px)}
+.hof-wallet-card{max-width:460px;margin:28px 0 0;padding:22px 24px;border-color:#d0ff4740!important;background:linear-gradient(120deg,#1d2a21,#121a17)!important}
+.hof-wallet-card small,.hof-wallet-card em{color:#a7b8a7}
+.hof-wallet-card strong{color:var(--hof-accent);font:700 30px 'Space Grotesk'}
+.hof-wallet-card strong span{font-size:15px}
+.hof-wallet-actions button{background:#d0ff4714;color:var(--hof-accent);border:1px solid #d0ff4730;border-radius:10px;padding:10px 13px}
+.hof-store-note{color:#9ca99f}
+.hof-store-toolbar{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}
+.hof-store-search{background:#101816;border:1px solid #ffffff16;border-radius:12px;color:var(--hof-accent);padding:0 14px}
+.hof-store-search input{color:#f4f8f4}
+.hof-store-toolbar select{background:#101816;border:1px solid #ffffff16;border-radius:12px;color:#dce7df;padding:12px}
+.hof-category-filter,.hof-category-filter button,.hof-rarity-label{border-radius:9px}
+.hof-category-filter button{background:#18221e;border:1px solid #ffffff12;color:#9ba99f;padding:9px 13px}
+.hof-category-filter button.active{background:#d0ff4715;color:var(--hof-accent);border-color:#d0ff4744}
+.hof-cosmetic-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px}
+.hof-cosmetic-card{overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s}
+.hof-cosmetic-card:hover{transform:translateY(-4px);border-color:#d0ff4755!important;box-shadow:0 25px 65px #0008,0 0 0 1px #d0ff4710!important}
+.hof-cosmetic-preview{height:190px;border-bottom:1px solid #ffffff0d;background:radial-gradient(ellipse at 50% 70%,#d0ff4710,transparent 60%),#0e1513}
+.hof-cosmetic-copy{padding:18px}
+.hof-cosmetic-copy h3{font:700 19px 'Space Grotesk';letter-spacing:-.5px}
+.hof-cosmetic-copy p{color:#98a69d;line-height:1.65}
+.hof-cosmetic-buy{border-top:1px solid #ffffff0d;padding:15px 18px}
+.hof-cosmetic-buy strong{color:var(--hof-accent)}
+.hof-preview-button,.hof-owned-button{border-radius:10px;background:#1a2821;border:1px solid #d0ff4740;color:var(--hof-accent);padding:10px 12px;font-size:11px;font-weight:800}
+.hof-preview-details[open] .hof-inline-preview{background:#0d1512;border-color:#d0ff4740}
+.hof-preview-profile{background:#101916;border-color:#d0ff4720}
+.hof-preview-banner{background:linear-gradient(120deg,#172e27,#49664b,#111b17)}
+.hof-preview-avatar-wrap{border-color:var(--hof-accent);box-shadow:0 0 0 5px #101916,0 0 28px #d0ff4760}
+.hof-preview-item-label{color:var(--hof-accent);border-color:#d0ff4740}
+.hof-inline-preview-footer{color:#a9b7ac}
+/* Battles, tournaments, clans and admin */
+.tournaments-page,.clans-page,.admin-page{max-width:1120px}
+.tournament-card,.clan-card,.clan-ranking-card{padding:20px}
+.tournament-card-head,.clash-clan-heading{color:#e9f1ea}
+.tournament-meta,.tournament-prize,.clan-ranking-subtitle{color:#99a79e}
+.tournament-signup,.tournament-vote-actions button,.clan-action-panel button,.clan-detail-join{border-radius:11px}
+.tournament-timer{color:var(--hof-accent)}
+.tournament-winner,.tournament-match-winner{color:var(--hof-accent)}
+.clan-choice-card,.clan-choice-create,.clan-choice-join{background:#111a17;border:1px solid #ffffff13;border-radius:18px;color:#e7eee8}
+.clan-choice-card:hover,.clan-choice-create:hover,.clan-choice-join:hover{border-color:#d0ff4755;transform:translateY(-2px)}
+.clan-tag{background:#d0ff4715;color:var(--hof-accent);border:1px solid #d0ff4730;border-radius:6px}
+.clan-detail-screen,.clan-action-panel,.clan-manage-box,.clan-invitation-panel{background:#111a17;border:1px solid #ffffff13;border-radius:18px}
+.admin-tabs button,.admin-actions button{border-radius:10px}
+.admin-user,.admin-report,.admin-stats{background:#111a17;border:1px solid #ffffff12;border-radius:14px}
+.admin-fab{background:var(--hof-accent);color:#10150a;box-shadow:0 10px 32px #d0ff4730}
+.founder-badge,.cofounder-badge,.staff-badge,.supporter-badge{border-radius:7px}
+.tournament-global-alert{border:1px solid #d0ff4730!important;background:#121b17!important;color:#eff7ed!important;border-radius:16px}
+.tournament-alert-icon{color:var(--hof-accent)}
+/* Forms, account/profile surfaces and responsive navigation */
+.my-profile{padding:34px}
+.my-profile h2{font-family:'Space Grotesk'}
+.public-profile-stats{color:#d5e0d7}
+.rank-progress{background:#111a17;border:1px solid #ffffff12;border-radius:16px;padding:18px}
+.rank-progress-track{background:#26332b}
+.rank-progress-track>div{background:var(--hof-accent)}
+.profile-open-link img{border:1px solid #ffffff22}
+@media(max-width:1000px){
+  .desktop-nav{gap:0}
+  .desktop-nav button{padding:10px 8px;font-size:11px}
+  .instagram-channel-link span{display:none}
+}
+@media(max-width:800px){
+  .app-shell{padding:0 18px}
+  .topbar{height:72px}
+  .desktop-nav{display:none}
+  .hero{padding:66px 0 34px}
+  .hero h1{letter-spacing:-2.5px}
+  .discover-layout{grid-template-columns:1fr;gap:18px}
+  .side-panel{order:2}
+  .card-image{height:min(112vw,460px)}
+  .content-page{margin:54px auto 80px}
+  .hof-store-hero{padding:26px 20px}
+  .hof-store-hero:after{display:none}
+  .leaderboard{padding:8px 15px}
+  .leader-row{gap:9px}
+  .leader-row .rank-name b{font-size:11px}
+  .tournament-card,.clan-card{padding:15px}
+}
+@media(max-width:480px){
+  .app-shell{padding:0 13px}
+  .topbar{height:66px}
+  .brand-logo{width:48px;height:48px}
+  .top-actions{gap:6px}
+  .search-trigger{padding:9px}
+  .login-button{padding:10px 11px}
+  .hero{padding:54px 0 28px}
+  .hero h1{font-size:43px;letter-spacing:-2px}
+  .hero p{font-size:12px}
+  .person-info{left:18px;right:14px;bottom:17px}
+  .person-info h2{font-size:23px}
+  .vote-panel{padding:16px 13px}
+  .vote-buttons{gap:8px}
+  .vote-buttons button{padding:13px 6px;font-size:10px}
+  .side-panel{padding:17px}
+  .content-page h1,.profile-setup h1{font-size:40px;letter-spacing:-2px}
+  .hof-wallet-card{padding:17px}
+  .hof-wallet-card strong{font-size:25px}
+  .hof-cosmetic-grid{grid-template-columns:1fr}
+  .hof-cosmetic-preview{height:170px}
+  .hof-preview-profile{min-height:225px}
+  .hof-inline-preview-footer{flex-direction:column;align-items:stretch}
+  .hof-inline-preview-footer button{width:100%}
+  footer{gap:10px}
+}
