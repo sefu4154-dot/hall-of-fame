@@ -1418,3 +1418,24 @@ button:not(:disabled):hover svg{filter:drop-shadow(0 2px 5px #c9ff4530)}
     scroll-margin-top:18px;
   }
 }
+
+
+/* On profile screens, place the primary navigation after the profile content
+   instead of floating over the rank and survey cards. */
+@media(max-width:900px){
+  .app-shell:has(.hof-profile-showcase){
+    padding-bottom:24px!important;
+  }
+  .app-shell:has(.hof-profile-showcase) .content-page:has(.hof-profile-showcase){
+    padding-bottom:0!important;
+    margin-bottom:24px!important;
+  }
+  .app-shell:has(.hof-profile-showcase)>.hof-bottom-nav{
+    position:relative!important;
+    inset:auto!important;
+    display:grid!important;
+    width:auto;
+    margin:18px 10px 22px;
+    z-index:2;
+  }
+}
