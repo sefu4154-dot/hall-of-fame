@@ -1323,3 +1323,19 @@ button:not(:disabled):hover svg{filter:drop-shadow(0 2px 5px #c9ff4530)}
 .hof-profile-showcase>.hof-live-frame{z-index:3}
 .hof-profile-showcase>.hof-live-effect{z-index:2}
 .hof-profile-showcase>.hof-live-title{z-index:4}
+
+
+/* Fix equipped profile title taking up normal flow space and pushing the avatar below its frame. */
+.hof-profile-showcase>.hof-live-title{
+  position:absolute;
+  top:8px;
+  left:50%;
+  transform:translateX(-50%);
+  margin:0;
+  z-index:4;
+}
+.hof-profile-showcase>.hof-live-frame{top:22px}
+@media(max-width:600px){
+  .hof-profile-showcase>.hof-live-frame{top:18px}
+  .hof-profile-showcase>.hof-live-title{top:7px}
+}
