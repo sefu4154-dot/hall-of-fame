@@ -1439,3 +1439,34 @@ button:not(:disabled):hover svg{filter:drop-shadow(0 2px 5px #c9ff4530)}
     z-index:2;
   }
 }
+
+
+/* Precise mobile avatar/frame alignment: the image starts at the card's
+   22px top padding, while the 116px frame sits 6px above its 104px crop. */
+@media(max-width:600px){
+  .hof-profile-showcase>img,
+  .hof-profile-showcase>.placeholder-avatar{
+    display:block!important;
+    box-sizing:border-box!important;
+    width:104px!important;
+    height:104px!important;
+    margin:0 auto!important;
+    padding:0!important;
+    object-fit:cover!important;
+    object-position:center center!important;
+    border-radius:50%!important;
+  }
+  .hof-profile-showcase>.hof-live-frame{
+    top:16px!important;
+    left:50%!important;
+    width:116px!important;
+    height:116px!important;
+    box-sizing:border-box!important;
+    transform:translateX(-50%)!important;
+  }
+  .hof-profile-showcase>.hof-live-title{
+    top:2px!important;
+    left:50%!important;
+    transform:translateX(-50%)!important;
+  }
+}
