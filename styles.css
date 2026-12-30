@@ -1289,3 +1289,37 @@ button:not(:disabled):hover svg{filter:drop-shadow(0 2px 5px #c9ff4530)}
     bottom:calc(8px + env(safe-area-inset-bottom));
   }
 }
+
+
+/* Profile cover layering fix: render the equipped banner as the visible
+   top cover instead of placing it behind the card background. */
+.hof-profile-showcase{position:relative;isolation:isolate;overflow:hidden}
+.hof-profile-showcase>.hof-live-banner{
+  position:absolute;
+  z-index:0;
+  top:0;left:0;right:0;
+  height:220px;
+  display:block;
+  opacity:1;
+  pointer-events:none;
+}
+.hof-profile-showcase>img,
+.hof-profile-showcase>.placeholder-avatar{
+  position:relative;
+  z-index:2;
+}
+.hof-profile-showcase>h1,
+.hof-profile-showcase>h2,
+.hof-profile-showcase>p,
+.hof-profile-showcase>.public-profile-stats,
+.hof-profile-showcase>.profile-position,
+.hof-profile-showcase>.rank-progress,
+.hof-profile-showcase>.survey-preferences,
+.hof-profile-showcase>.visibility-notice,
+.hof-profile-showcase>button{
+  position:relative;
+  z-index:1;
+}
+.hof-profile-showcase>.hof-live-frame{z-index:3}
+.hof-profile-showcase>.hof-live-effect{z-index:2}
+.hof-profile-showcase>.hof-live-title{z-index:4}
