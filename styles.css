@@ -1470,3 +1470,67 @@ button:not(:disabled):hover svg{filter:drop-shadow(0 2px 5px #c9ff4530)}
     transform:translateX(-50%)!important;
   }
 }
+
+
+/* Profile cover layout inspired by social profiles: wide cover at the top,
+   with the avatar intentionally overlapping its lower edge. */
+.hof-profile-showcase{
+  padding-top:0!important;
+}
+.hof-profile-showcase>.hof-live-banner{
+  top:0!important;
+  left:0!important;
+  right:0!important;
+  height:156px!important;
+  border-radius:20px 20px 0 0;
+}
+.hof-profile-showcase>img,
+.hof-profile-showcase>.placeholder-avatar{
+  display:block!important;
+  width:112px!important;
+  height:112px!important;
+  margin:96px auto 0!important;
+  object-fit:cover!important;
+  object-position:center center!important;
+  border-radius:50%!important;
+}
+.hof-profile-showcase>.hof-live-frame{
+  top:90px!important;
+  left:50%!important;
+  width:124px!important;
+  height:124px!important;
+  transform:translateX(-50%)!important;
+}
+.hof-profile-showcase>.hof-live-title{
+  top:78px!important;
+  left:50%!important;
+  transform:translateX(-50%)!important;
+  margin:0!important;
+}
+.hof-profile-showcase>h1,
+.hof-profile-showcase>h2{
+  margin-top:16px!important;
+}
+@media(max-width:600px){
+  .hof-profile-showcase>.hof-live-banner{
+    height:142px!important;
+  }
+  .hof-profile-showcase>img,
+  .hof-profile-showcase>.placeholder-avatar{
+    width:104px!important;
+    height:104px!important;
+    margin-top:88px!important;
+  }
+  .hof-profile-showcase>.hof-live-frame{
+    top:82px!important;
+    width:116px!important;
+    height:116px!important;
+  }
+  .hof-profile-showcase>.hof-live-title{
+    top:70px!important;
+  }
+  .hof-profile-showcase>h1,
+  .hof-profile-showcase>h2{
+    margin-top:14px!important;
+  }
+}
