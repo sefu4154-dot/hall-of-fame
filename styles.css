@@ -654,3 +654,62 @@ footer { justify-content: space-between; }
 .hof-ledger article{justify-content:space-between}.hof-ledger article strong{color:#8dd9ad;font:700 14px 'Space Grotesk'}.hof-ledger article strong.negative{color:#ff9b9b}
 @media(max-width:760px){.hof-cosmetic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hof-store-hero{padding:23px}.hof-wallet-card{align-items:flex-start;flex-direction:column}.hof-wallet-actions{width:100%}.hof-wallet-actions button{flex:1;justify-content:center}.hof-equipped-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:460px){.hof-cosmetic-grid{grid-template-columns:1fr}.hof-cosmetic-preview{height:125px}.hof-store-tabs button{padding:10px}.hof-inventory-item{flex-wrap:wrap}.hof-inventory-item .outline-button{margin-left:auto}}
+
+
+/* Expanded HOF marketplace */
+.hof-store-toolbar{display:flex;gap:12px;margin:12px 0 16px}
+.hof-store-search{display:flex;align-items:center;gap:10px;flex:1;padding:0 14px;border:1px solid #ffffff1a;border-radius:12px;background:#15131f;color:#aaa}
+.hof-store-search input{width:100%;padding:13px 0;border:0;outline:0;background:transparent;color:#fff;font:inherit;font-size:12px}
+.hof-store-toolbar select{min-width:145px;padding:0 12px;border:1px solid #ffffff1a;border-radius:12px;background:#15131f;color:#ddd;font-size:11px}
+.hof-store-section-head{display:flex;align-items:end;justify-content:space-between;margin:20px 0 13px}
+.hof-store-section-head small{color:#b69bff;font-size:9px;letter-spacing:2px;font-weight:900}
+.hof-store-section-head h2{margin:5px 0 0;font:700 25px 'Space Grotesk'}
+.hof-store-section-head>span{color:#918a9e;font-size:11px}
+.hof-cosmetic-card{position:relative}
+.hof-cosmetic-preview{height:174px}
+.hof-cosmetic-art{position:relative;z-index:1;width:90px;height:90px;border-radius:27px}
+.hof-cosmetic-art svg{width:37px;height:37px;z-index:2}
+.hof-art-glow{position:absolute;inset:-16px;border-radius:35px;background:inherit;filter:blur(19px);opacity:.5;z-index:-1}
+.hof-cosmetic-card:nth-child(4n+1) .hof-cosmetic-art{transform:rotate(-7deg)}
+.hof-cosmetic-card:nth-child(4n+2) .hof-cosmetic-art{border-radius:50%}
+.hof-cosmetic-card:nth-child(4n+3) .hof-cosmetic-art{transform:rotate(7deg);border-radius:12px}
+.hof-cosmetic-card:nth-child(4n) .hof-cosmetic-art{width:100px;height:58px;border-radius:12px}
+.hof-cosmetic-copy h3{font-size:18px}
+.hof-cosmetic-buy{border-top:1px solid #ffffff0d;margin-top:8px}
+.hof-cosmetic-buy .primary-button:disabled{opacity:.42;cursor:not-allowed}
+.hof-customizer-preview{padding-bottom:22px;border:1px solid #ffffff18;box-shadow:0 16px 50px #0005}
+.hof-preview-banner{height:138px;position:relative;overflow:hidden}
+.hof-preview-banner:after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,#ffffff10,transparent 55%,#ffffff15)}
+.hof-banner-galaxy{background:radial-gradient(ellipse at 70% 20%,#dbb8ff88,transparent 30%),radial-gradient(ellipse at 30% 90%,#5271d988,transparent 35%),linear-gradient(120deg,#17102e,#3b246a,#111b3d)}
+.hof-banner-obsidian{background:linear-gradient(125deg,#06070a,#30313b,#090a0d)}
+.hof-banner-royal{background:radial-gradient(ellipse at 50% 0%,#d6a64c66,transparent 60%),linear-gradient(120deg,#17120a,#57401a,#17120a)}
+.hof-banner-crimson{background:linear-gradient(120deg,#23090e,#8c233a,#18090e)}
+.hof-banner-arctic{background:radial-gradient(ellipse at 50% 10%,#a7f2ff88,transparent 60%),linear-gradient(120deg,#092333,#236a88,#101c36)}
+.hof-preview-avatar{width:104px;height:104px;margin:-52px auto 12px;border:4px solid #c5a5ff;overflow:hidden;box-shadow:0 0 0 5px #171321,0 0 30px #a78bfa77}
+.hof-preview-avatar img{width:100%;height:100%;object-fit:cover}
+.hof-preview-frame-gold{border-color:#f1ce72;box-shadow:0 0 0 5px #171321,0 0 28px #efc35e}
+.hof-preview-frame-cyan{border-color:#69d7ff;box-shadow:0 0 0 5px #171321,0 0 28px #49c9ff}
+.hof-preview-frame-rose{border-color:#ff8fbe;box-shadow:0 0 0 5px #171321,0 0 28px #ff8fbe}
+.hof-preview-frame-emerald{border-color:#70e1ae;box-shadow:0 0 0 5px #171321,0 0 28px #70e1ae}
+.hof-preview-live-stats{display:flex;justify-content:center;gap:18px;margin-top:12px;color:#b8accd;font-size:10px}
+.hof-customizer-preview h2{font-size:23px}
+.hof-profile-showcase{position:relative;overflow:hidden;isolation:isolate}
+.hof-live-banner{position:absolute;z-index:-1;top:0;left:0;right:0;height:125px;opacity:.95;background:linear-gradient(120deg,#39265d,#1d3551,#59336d);pointer-events:none}
+.hof-live-banner.banner-galaxy{background:radial-gradient(ellipse at 70% 20%,#dbb8ff88,transparent 30%),linear-gradient(120deg,#17102e,#3b246a,#111b3d)}
+.hof-live-banner.banner-obsidian{background:linear-gradient(125deg,#06070a,#30313b,#090a0d)}
+.hof-live-banner.banner-royal{background:linear-gradient(120deg,#17120a,#57401a,#17120a)}
+.hof-live-banner.banner-crimson{background:linear-gradient(120deg,#23090e,#8c233a,#18090e)}
+.hof-live-banner.banner-arctic{background:linear-gradient(120deg,#092333,#236a88,#101c36)}
+.hof-profile-showcase>img,.hof-profile-showcase>.placeholder-avatar{position:relative;z-index:2}
+.hof-live-frame{position:absolute;z-index:3;top:22px;left:50%;width:116px;height:116px;transform:translateX(-50%);border:4px solid #bba2ff;border-radius:50%;box-shadow:0 0 0 5px #15111f,0 0 30px #a78bfa;pointer-events:none}
+.hof-live-frame.frame-frame-royal-gold,.hof-live-frame.frame-royal-gold{border-color:#f1ce72;box-shadow:0 0 0 5px #15111f,0 0 30px #efc35e}
+.hof-live-frame.frame-neon-cyan{border-color:#69d7ff;box-shadow:0 0 0 5px #15111f,0 0 30px #49c9ff}
+.hof-live-frame.frame-rose-gold{border-color:#ff8fbe;box-shadow:0 0 0 5px #15111f,0 0 30px #ff8fbe}
+.hof-live-frame.frame-emerald{border-color:#70e1ae;box-shadow:0 0 0 5px #15111f,0 0 30px #70e1ae}
+.hof-live-effect{position:absolute;z-index:2;inset:0;pointer-events:none;border-radius:inherit}
+.hof-live-effect.effect-spark{background:radial-gradient(circle at 18% 20%,#fff9 0 1px,transparent 3px),radial-gradient(circle at 82% 25%,#fff9 0 1px,transparent 3px),radial-gradient(circle at 75% 65%,#fff8 0 1px,transparent 3px)}
+.hof-live-effect.effect-aurora{box-shadow:inset 0 0 70px #9d5cff66}
+.hof-live-effect.effect-fire{box-shadow:inset 0 0 80px #ff642f55}
+.hof-live-effect.effect-ice{box-shadow:inset 0 0 80px #45c8ff55}
+.hof-live-title{position:relative;z-index:4;width:max-content;max-width:100%;margin:8px auto;padding:5px 12px;border:1px solid #f1ce7255;border-radius:99px;background:#171321;color:#f1ce72;font-size:9px;font-weight:900;letter-spacing:1.6px}
+@media(max-width:600px){.hof-store-toolbar{flex-direction:column}.hof-store-toolbar select{min-height:42px}.hof-store-section-head h2{font-size:21px}.hof-cosmetic-preview{height:148px}.hof-live-frame{top:18px;width:104px;height:104px}.hof-live-banner{height:112px}}
