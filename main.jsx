@@ -77,7 +77,7 @@ function RankProgress({ person }) {
 
 
 function HofStore({ session, profile }) {
- const [items,setItems]=useState([]),[balance,setBalance]=useState(0),[inventory,setInventory]=useState([]),[transactions,setTransactions]=useState([]),[customization,setCustomization]=useState(null),[tab,setTab]=useState('store'),[category,setCategory]=useState('all'),[search,setSearch]=useState(''),[rarity,setRarity]=useState('all'),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[loading,setLoading]=useState(true),[previewItem,setPreviewItem]=useState(null);
+ const [items,setItems]=useState([]),[balance,setBalance]=useState(0),[inventory,setInventory]=useState([]),[transactions,setTransactions]=useState([]),[customization,setCustomization]=useState(null),[tab,setTab]=useState('store'),[category,setCategory]=useState('all'),[search,setSearch]=useState(''),[rarity,setRarity]=useState('all'),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[loading,setLoading]=useState(true);
  const ownedIds=new Set(inventory.map(x=>x.cosmetic_id));
  const refresh=async()=>{
   if(!supabase){setLoading(false);setMessage('Magazinul nu este configurat momentan.');return;}
@@ -107,7 +107,7 @@ function HofStore({ session, profile }) {
   setBusy(false);
   if(error){setMessage(error.message||'Cumpărarea nu a reușit.');return;}
   const result=Array.isArray(data)?data[0]:data;
-  if(result?.success){setMessage('Cumpărare reușită! Obiectul a fost adăugat în inventar.');setPreviewItem(null);await refresh();}
+  if(result?.success){setMessage('Cumpărare reușită! Obiectul a fost adăugat în inventar.');await refresh();}
   else{setMessage(result?.message||'Cumpărarea nu a putut fi finalizată.');if(result?.new_balance!==undefined)setBalance(Number(result.new_balance));}
  };
  const equip=async item=>{
@@ -130,13 +130,6 @@ function HofStore({ session, profile }) {
  const iconFor=x=>x.category==='frame'?<Gem/>:x.category==='banner'?<ImageIcon/>:x.category==='effect'?<WandSparkles/>:<Gem/>;
  const equippedField={frame:'selected_frame_id',banner:'selected_banner_id',effect:'selected_effect_id',title:'selected_title_id'};
  const isEquipped=item=>customization?.[equippedField[item.category]]===item.id;
- const Preview=({item,compact=false})=><div className={`hof-preview-profile ${item.category==='frame'?'hof-preview-frame-'+item.asset_key:''} ${item.category==='banner'?'hof-preview-banner-'+item.asset_key:''} ${item.category==='effect'?'hof-preview-effect-'+item.asset_key:''} ${item.category==='title'?'hof-preview-title-'+item.asset_key:''}`}>
-  <div className="hof-preview-banner"/>
-  <div className="hof-preview-avatar-wrap">{imageOf(profile)?<img src={imageOf(profile)} alt="Avatar profil"/>:<span>{(profile?.display_name||profile?.username||'HOF').slice(0,1).toUpperCase()}</span>}</div>
-  <strong>{profile?.display_name||profile?.username||'Profilul tău'}</strong><span>@{profile?.username||'halloffame'}</span>
-  <div className="hof-preview-item-label">{item.category.toUpperCase()} · {item.name}</div>
-  {compact&&<small className="hof-preview-live-stats">Așa va apărea pe profilul tău</small>}
- </div>;
  return <section className="content-page hof-store-page">
   <div className="hof-store-hero"><div className="eyebrow"><span className="live-dot"/> HOF ECONOMY</div><h1>HOF <span>Store.</span></h1><p>Personalizează-ți profilul. Colecționează obiecte. Construiește-ți identitatea.</p>
    <div className="hof-wallet-card"><div><small>PORTOFELUL TĂU</small><strong><Coins size={27}/> {session?balance.toLocaleString('ro-RO'):'—'} <span>HC</span></strong><em>HOF COINS</em></div><div className="hof-wallet-actions"><button onClick={()=>setTab('history')}><History size={15}/> Istoric</button><button onClick={()=>setTab('inventory')}><Package size={15}/> Inventar</button></div></div>
@@ -151,10 +144,10 @@ function HofStore({ session, profile }) {
    {filtered.length?<div className="hof-cosmetic-grid">{filtered.map(item=><article className="hof-cosmetic-card" key={item.id}>
     <div className={'hof-cosmetic-preview hof-rarity-'+(item.rarity||'common')}><div className={`hof-cosmetic-art hof-art-${item.category} hof-art-${item.category}-${item.asset_key}`}><span className="hof-art-symbol">{iconFor(item)}</span><span className="hof-art-glow"/><span className="hof-art-detail"/></div><span className="hof-rarity-label">{item.rarity||'common'}</span></div>
     <div className="hof-cosmetic-copy"><small>{item.category.toUpperCase()}</small><h3>{item.name}</h3><p>{item.description}</p></div>
-    <div className="hof-cosmetic-buy"><strong><Coins size={16}/> {Number(item.price_coins).toLocaleString('ro-RO')} HC</strong><div className="hof-cosmetic-actions"><button className="hof-preview-button" onClick={()=>setPreviewItem(item)}><Eye size={14}/> Previzualizează</button>{ownedIds.has(item.id)?<button className="hof-owned-button" disabled>{isEquipped(item)?'Echipat':'Deținut'}</button>:<button className="primary-button" disabled={busy||!session||balance<Number(item.price_coins)} onClick={()=>buy(item)}>{!session?'Conectează-te':balance<Number(item.price_coins)?'Coins insuficiente':'Cumpără'}</button>}</div></div>
+    <div className="hof-cosmetic-buy"><strong><Coins size={16}/> {Number(item.price_coins).toLocaleString('ro-RO')} HC</strong><div className="hof-cosmetic-actions">{ownedIds.has(item.id)?<button className="hof-owned-button" disabled>{isEquipped(item)?'Echipat':'Deținut'}</button>:<button className="primary-button" disabled={busy||!session||balance<Number(item.price_coins)} onClick={()=>buy(item)}>{!session?'Conectează-te':balance<Number(item.price_coins)?'Coins insuficiente':'Cumpără'}</button>}</div></div>
    </article>)}</div>:<div className="empty-state">Nu există obiecte pentru filtrele selectate.</div>}
   </>:tab==='inventory'?<><div className="hof-store-section-head"><div><small>COLECȚIA TA</small><h2>Inventarul meu.</h2></div><span>{inventory.length} obiecte</span></div>{!session?<div className="empty-state">Conectează-te pentru a-ți vedea inventarul.</div>:inventory.length?<div className="hof-inventory-list">{inventory.map(({item,cosmetic_id,acquired_at})=><article className="hof-inventory-item" key={cosmetic_id}><div className="hof-inventory-icon">{iconFor(item)}</div><div><b>{item.name}</b><small>{item.category} · {item.rarity} · Obținut {new Date(acquired_at).toLocaleDateString('ro-RO')}</small></div>{isEquipped(item)?<button className="hof-owned-button" disabled={busy} onClick={()=>unequip(item.category)}>Elimină</button>:<button className="primary-button" disabled={busy} onClick={()=>equip(item)}>Echipează</button>}</article>)}</div>:<div className="empty-state">Inventarul este gol. Alege un obiect din magazin pentru a începe colecția.</div>}</>:<div className="hof-ledger">{!session?<div className="empty-state">Conectează-te pentru a vedea istoricul tranzacțiilor.</div>:transactions.length?transactions.map(tx=><article key={tx.id}><div><b>{tx.description||'Tranzacție HOF'}</b><small>{new Date(tx.created_at).toLocaleString('ro-RO')}</small></div><strong className={tx.amount<0?'negative':''}>{tx.amount>0?'+':''}{Number(tx.amount).toLocaleString('ro-RO')} HC</strong></article>):<div className="empty-state">Nu există tranzacții încă.</div>}</div>}
-  {previewItem&&<div className="hof-preview-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setPreviewItem(null);}}><section className="hof-preview-dialog" role="dialog" aria-modal="true" aria-label={`Previzualizare ${previewItem.name}`}><button className="hof-preview-close" aria-label="Închide previzualizarea" onClick={()=>setPreviewItem(null)}><X/></button><div className="eyebrow">PREVIEW · HOF PROFILE</div><h2>{previewItem.name}</h2><p>{previewItem.description}</p><Preview item={previewItem} compact/><div className="hof-preview-dialog-footer"><strong><Coins size={18}/>{Number(previewItem.price_coins).toLocaleString('ro-RO')} HC</strong>{ownedIds.has(previewItem.id)?<button className="hof-owned-button" disabled>{isEquipped(previewItem)?'Deja echipat':'Deținut'}</button>:<button className="primary-button" disabled={busy||!session||balance<Number(previewItem.price_coins)} onClick={()=>buy(previewItem)}>{!session?'Conectează-te':balance<Number(previewItem.price_coins)?'Coins insuficiente':busy?'Se procesează...':'Cumpără acum'}</button>}</div><small className="hof-preview-disclaimer">Previzualizare orientativă a aspectului pe profil. Poți echipa obiectul din Inventar după cumpărare.</small></section></div>}
+
  </section>;
 }
 
