@@ -1235,7 +1235,7 @@ setAdmin(isOwner || isStaff);
       </section>
       :null}
     </main>
-    <nav className="hof-bottom-nav" aria-label="Navigare principală">
+    <nav className={"hof-bottom-nav"+(session&&(admin||owner||cofounder)?" has-admin":"")} aria-label="Navigare principală">
       <button className={page==='discover'?'active':''} onClick={()=>{go('discover');setMobileMenu(false);}}><Compass size={19}/><span>Acasă</span></button>
       <button className={page==='tournaments'?'active':''} onClick={()=>{go('tournaments');setMobileMenu(false);}}><Trophy size={19}/><span>Turnee</span></button>
       <button className={page==='clans'?'active':''} onClick={()=>{go('clans');setMobileMenu(false);}}><Users size={19}/><span>Clanuri</span></button>
