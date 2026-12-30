@@ -1062,3 +1062,46 @@ footer{border-top:1px solid #ffffff10;color:#78867e;padding:12px 0}
   .hof-inline-preview-footer button{width:100%}
   footer{gap:10px}
 }
+
+
+/* HOF app experience: tactile controls, animated navigation, page transitions */
+:root{--hof-bg:#090d0d;--hof-panel:#111918;--hof-accent:#c9ff3d;--hof-accent-2:#5ce1c0}
+body{background:radial-gradient(ellipse at 50% -25%,#a7d34a1c,transparent 42%),linear-gradient(180deg,#0b1110,#080c0c 70%);background-attachment:fixed}
+.app-shell{min-height:100dvh}
+.topbar{position:sticky;top:0;z-index:100;background:#090e0de8;backdrop-filter:blur(22px) saturate(1.35);-webkit-backdrop-filter:blur(22px) saturate(1.35);padding-top:8px;padding-bottom:8px}
+.desktop-nav{background:#121a17;border:1px solid #ffffff0d;padding:5px;border-radius:16px;box-shadow:inset 0 1px #ffffff08}
+.desktop-nav button{position:relative;overflow:hidden;border-radius:11px;transition:color .22s,background .22s,transform .22s}
+.desktop-nav button:active{transform:scale(.94)}
+.desktop-nav button.active{background:linear-gradient(135deg,#d2ff54,#a7e83c);color:#10170b;box-shadow:0 5px 18px #b8ed3b2b,inset 0 1px #ffffff7a}
+.desktop-nav button.active svg{filter:drop-shadow(0 1px 2px #334a12)}
+.desktop-nav button:not(.active):hover{background:#ffffff0b;transform:translateY(-1px)}
+button,.profile-open-link{ -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:active:not(:disabled){transform:scale(.96)}
+.primary-button:active,.login-button:active{transform:scale(.94)}
+.hof-page-transition{animation:hofPageEnter .42s cubic-bezier(.2,.8,.2,1) both;transform-origin:50% 20%}
+@keyframes hofPageEnter{from{opacity:0;transform:translateY(17px) scale(.99);filter:blur(5px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+.content-page,.hero,.discover-layout,.profile-setup,.hof-store-page,.tournaments-page,.clans-page,.admin-page{animation:hofContentEnter .48s cubic-bezier(.2,.75,.2,1) both}
+@keyframes hofContentEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.person-card,.tournament-card,.clan-card,.clan-ranking-card,.hof-cosmetic-card,.leaderboard,.side-panel{transition:transform .28s cubic-bezier(.2,.8,.2,1),border-color .28s,box-shadow .28s}
+.person-card:hover,.tournament-card:hover,.clan-card:hover,.clan-ranking-card:hover,.hof-cosmetic-card:hover,.leaderboard:hover{transform:translateY(-4px);border-color:#c9ff3d55!important;box-shadow:0 22px 65px #0008,0 0 28px #c9ff3d0c!important}
+.vote-buttons button,.ranking-switch button,.hof-store-tabs button,.hof-category-filter button,.clan-choice-card,.clan-choice-create,.clan-choice-join{position:relative;overflow:hidden;transition:transform .18s,background .22s,border-color .22s,box-shadow .22s}
+.vote-buttons button:active,.ranking-switch button:active,.hof-store-tabs button:active,.hof-category-filter button:active{transform:scale(.94)}
+.ranking-switch button.active,.hof-store-tabs button.active,.hof-category-filter button.active{box-shadow:0 5px 22px #c9ff3d25}
+.hof-preview-details[open] .hof-inline-preview{animation:hofExpand .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes hofExpand{from{opacity:0;transform:translateY(-8px);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:translateY(0);clip-path:inset(0 0 0 0)}}
+input,select,textarea{transition:border-color .2s,box-shadow .2s,background .2s}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 4px #c9ff3d13!important}
+.toast{animation:hofToastIn .32s cubic-bezier(.2,.8,.2,1) both}
+@keyframes hofToastIn{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.mobile-nav{position:fixed;z-index:150;top:70px;right:12px;animation:hofMenuIn .2s ease-out both}
+@keyframes hofMenuIn{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:800px){
+ .topbar{position:sticky;top:0;padding:5px 0}
+ .desktop-nav{display:none}
+ .app-shell{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+ .mobile-nav{top:auto;bottom:calc(76px + env(safe-area-inset-bottom));left:12px;right:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;background:#101917f5;border:1px solid #c9ff3d2c;border-radius:20px;padding:12px;box-shadow:0 22px 70px #000c;backdrop-filter:blur(20px)}
+ .mobile-nav button{min-height:58px;display:flex;align-items:center;justify-content:center;text-align:center;background:#ffffff06;border:1px solid #ffffff0a;border-radius:13px;font-size:11px}
+ .mobile-nav button:active{background:#c9ff3d1c;transform:scale(.95)}
+ .top-actions .search-trigger span{display:none}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
