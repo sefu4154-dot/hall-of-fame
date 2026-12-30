@@ -1194,12 +1194,10 @@ setAdmin(isOwner || isStaff);
     <LogIn size={16} /> Intră în cont
   </button>
 )}
-<button className="menu-button" onClick={() => setMobileMenu(!mobileMenu)}>
-  <Menu />
-</button>
+
       </div>
     </header>
-    {mobileMenu&&<div className="mobile-nav"><button onClick={()=>go('discover')}>Descoperă</button><button onClick={()=>go('tournaments')}>Turnee</button><button onClick={()=>go('clans')}>Clanuri</button><button onClick={()=>go('ranking')}>Clasament</button><button onClick={()=>go('search')}>Căutare</button><button onClick={()=>go('store')}>HOF Store</button></div>}
+
     {tournamentAnnouncement&&<aside className={'tournament-global-alert alert-'+tournamentAnnouncement.kind} role="status" aria-live="polite"><div className="tournament-alert-icon"><Trophy size={20}/></div><div className="tournament-alert-copy"><strong>{tournamentAnnouncement.title}</strong><span>{tournamentAnnouncement.message}</span></div><button className="tournament-alert-action" onClick={()=>{go('tournaments');setTournamentAnnouncement(null);}}>{tournamentAnnouncement.kind==='registration'?'ÎNSCRIE-TE ACUM':'VEZI TURNEUL'} <ChevronRight size={15}/></button><button className="tournament-alert-close" aria-label="Închide notificarea" onClick={()=>setTournamentAnnouncement(null)}><X size={17}/></button></aside>}
     <main key={page} className="hof-page-transition">
       {!configured&&<div className="setup-banner">Configurează Supabase pentru conturi și date reale.</div>}
