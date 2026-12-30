@@ -1339,3 +1339,70 @@ button:not(:disabled):hover svg{filter:drop-shadow(0 2px 5px #c9ff4530)}
   .hof-profile-showcase>.hof-live-frame{top:18px}
   .hof-profile-showcase>.hof-live-title{top:7px}
 }
+
+
+/* Mobile profile composition: compact avatar stack and keep key profile
+   information clear of the persistent bottom navigation. */
+@media(max-width:600px){
+  .content-page:has(.hof-profile-showcase){
+    margin-top:22px!important;
+    margin-bottom:calc(210px + env(safe-area-inset-bottom))!important;
+  }
+  .hof-profile-showcase{
+    padding:22px 14px 28px!important;
+    border-radius:20px;
+  }
+  .hof-profile-showcase>.hof-live-banner{
+    height:190px;
+  }
+  .hof-profile-showcase>img,
+  .hof-profile-showcase>.placeholder-avatar{
+    display:block;
+    width:104px;
+    height:104px;
+    margin:10px auto 0;
+    object-fit:cover;
+    border-radius:50%;
+  }
+  .hof-profile-showcase>.hof-live-frame{
+    top:14px;
+    width:112px;
+    height:112px;
+  }
+  .hof-profile-showcase>.hof-live-title{
+    top:2px;
+    padding:5px 11px;
+    font-size:9px;
+  }
+  .hof-profile-showcase>h1,
+  .hof-profile-showcase>h2{
+    margin:16px 0 5px;
+    line-height:1.15;
+    font-size:clamp(22px,6.2vw,27px);
+  }
+  .hof-profile-showcase>.profile-instagram-meta{
+    margin:8px 0 16px;
+    font-size:11px;
+    gap:6px;
+  }
+  .hof-profile-showcase>.public-profile-stats{
+    gap:30px;
+    margin:14px 0 18px;
+  }
+  .hof-profile-showcase>.public-profile-stats strong{font-size:23px}
+  .hof-profile-showcase>.profile-position{margin:0 auto 0}
+  .hof-profile-showcase>.rank-progress{
+    width:100%;
+    margin:16px auto;
+    padding:14px;
+  }
+  .hof-profile-showcase>.survey-preferences{
+    flex-direction:column;
+    align-items:stretch;
+  }
+  .hof-profile-showcase>.my-profile>.outline-button,
+  .hof-profile-showcase>.my-profile>.primary-button{
+    width:100%;
+    margin:5px 0;
+  }
+}
