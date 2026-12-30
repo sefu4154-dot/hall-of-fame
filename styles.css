@@ -1265,3 +1265,27 @@ button:not(:disabled):hover svg{filter:drop-shadow(0 2px 5px #c9ff4530)}
 .home-section-heading .home-text-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:11px 16px;border:1px solid #c9ff4555!important;border-radius:13px;background:linear-gradient(135deg,#1b2a1b,#111b15)!important;color:#d7ff70!important;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 6px 22px #c9ff4510;}
 .home-section-heading .home-text-action:hover{background:#c9ff4518!important;border-color:#c9ff45!important;color:#e5ffad!important;transform:translateY(-2px);}
 @media(max-width:600px){.home-section-heading .home-text-action{min-height:40px;padding:9px 11px;font-size:10px;}}
+
+
+/* Mobile layout fix: keep page heading clear of the sticky header and
+   reserve enough room for the persistent bottom navigation. */
+@media(max-width:900px){
+  .topbar{position:relative;top:auto;z-index:20}
+  .content-page,.profile-setup{
+    position:relative;
+    margin-top:26px!important;
+    margin-bottom:calc(190px + env(safe-area-inset-bottom))!important;
+    padding-top:10px;
+  }
+  .content-page h1,.profile-setup h1{
+    margin-top:8px!important;
+    line-height:1.12;
+    overflow:visible;
+  }
+  .app-shell{
+    padding-bottom:calc(190px + env(safe-area-inset-bottom))!important;
+  }
+  .hof-bottom-nav{
+    bottom:calc(8px + env(safe-area-inset-bottom));
+  }
+}
